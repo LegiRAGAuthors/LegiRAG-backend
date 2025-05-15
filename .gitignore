@@ -1,0 +1,9 @@
+# 忽略 .idea 目录
+.idea/
+app/__pycache__/
+tests/__pycache__/
+tests/db/__pycache__/
+test/core/__pycache__/
+.pytest_cache/
+**/__pycache__/
+tests/*.html

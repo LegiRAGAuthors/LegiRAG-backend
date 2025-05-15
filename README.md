@@ -1,92 +1,162 @@
-# iterate3_backend_core
+
+
+# Rag 应用
+
+本项目旨在结合RAG（Retrieval-Augmented Generation）技术，提升大模型在法律领域的准确性与可靠性。项目采用 ChromaDB 构建向量数据库，提供高效的检索能力，并以智谱 AI 作为基础大模型。通过检索相关法律条款与材料，生成针对性的提示词（prompt），以引导大模型输出更符合法律应用场景的优质结果。
 
 
 
-## Getting started
+## 目录
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- [上手指南](#上手指南)
+  - [开发前的配置要求](#开发前的配置要求)
+  - [安装步骤](#安装步骤)
+- [文件目录说明](#文件目录说明)
+- [开发框架](#开发框架)
+- [部署](#部署)
+- [使用到的框架](#使用到的框架)
+- [版本控制](#版本控制)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+### 上手指南
 
-## Add your files
+<!-- 请将所有链接中的“shaojintian/Best_README_template”改为“your_github_name/your_repository” -->
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+请将app/core/rag.py 中的"client"替换为"your_client";将"chroma_client"替换为"your_chroma_client"。
+具体来说，需要将大模型的client替换为你自己的API key，将向量数据库的连接端口替换为你运行向量数据库的host和port。 
+
+
+###### 开发前的配置要求
+参照requirements.txt
+
+###### **安装步骤**
+
+1. 获得免费的API key： [https://bigmodel.cn/dev/activities/free/glm-4-flash](https://bigmodel.cn/dev/activities/free/glm-4-flash)
+
+2. 下载仓库
+
+```sh
+//使用HTTP
+git clone http://172.29.4.49/2025seiii-102-IterateX/iterate2_rag_backend.git
+//使用SSH
+git clone ssh://git@172.29.4.49:8888/2025seiii-102-IterateX/iterate2_rag_backend.git
+```
+
+3. 按照知识数据库的README部署好知识数据库：
 
 ```
-cd existing_repo
-git remote add origin http://172.29.4.49/2025seiii-102-IterateX/iterate3_backend_core.git
-git branch -M master
-git push -uf origin master
+http://172.29.4.49/2025seiii-102-IterateX/iterate2_rag_backend_vector_db1.git
 ```
 
-## Integrate with your tools
+4. 修改`./core/rag.py`，根据你的apikey替换此处的apikey（因为该apiKey可能已被开发者删除），根据你自己的知识数据库的部署方式（直接在本地/使用容器）来选择chroma_clientd的初始化方式
 
-- [ ] [Set up project integrations](http://172.29.4.49/2025seiii-102-IterateX/iterate3_backend_core/-/settings/integrations)
+```
+client = ZhipuAI(api_key="323c7e86733143dcaae9074667612fa6.2YV3uQFpei2PkrkZ")
+#chroma_client = chromadb.HttpClient(host="localhost", port=8001)
+chroma_client = chromadb.HttpClient(host="10.52.50.37", port=8001)
+#chroma_client = chromadb.HttpClient(host="host.docker.internal", port=8001)
+```
 
-## Collaborate with your team
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
 
-## Test and Deploy
+### 文件目录说明
 
-Use the built-in continuous integration in GitLab.
+```
+filetree
+|   .env
+|   .gitignore
+|   .gitlab-ci.yml
+|   docker-compose.yml
+|   Dockerfile
+|   README.md
+|   requirements.txt
+|
++---app
+|   |   main.py
+|   |   __init__.py
+|   |
+|   +---api
+|   |   |   chats.py
+|   |   |   login.py
+|   |   |   RagApi.py
+|   |   |   __init__.py
+|   |
+|   +---core
+|   |   |   rag.py
+|   |   |   security.py
+|   |   |   __init__.py
+|   |
+|   +---db
+|   |   |   chat_crud.py
+|   |   |   session.py
+|   |   |   user_crud.py
+|   |   |   __init__.py
+|   |   |
+|   |
+|   +---models
+|   |   |   ChatModel.py
+|   |   |   QAPairModel.py
+|   |   |   UserModel.py
+|   |   |   __init__.py
+|   |
+|   +---schemas
+|   |   |   chat.py
+|   |   |   token.py
+|   |   |   user.py
+|   |   |   __init__.py
+|
+\---tests
+    |   test_chats.py
+    |   test_chats_report.html
+    |   test_rag.py
+    |   test_rag_report.html
+    |   test_user.py
+    |   test_user_report.html
+    |   __init__.py
+    |
+    +---core
+    |   |   test_rag.py
+    |   |   test_rag_report.html
+    |   |   test_security.py
+    |   |   test_security_report.html
+    |   |   __init__.py
+    |   |
+    |   +---assets
+    |   |       style.css
+    |
+    +---db
+    |   |   test_chat_crud.py
+    |   |   test_chat_crud_report.html
+    |   |   test_user_crud.py
+    |   |   test_user_crud_report.html
+    |   |   __init__.py
+  
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```
+### 开发框架
+本项目整体采用模块化分层结构，主要分为应用接口层（api）、核心逻辑层（core）、数据访问层（db）、数据模型层（models）、数据交换层（schemas）及测试模块（tests）。各层职责清晰，易于维护与扩展。关键运行入口为 app/main.py，容器化部署由 Dockerfile 和 docker-compose.yml 支持，依赖管理通过 requirements.txt 统一控制。
+-  **应用接口层（api）**：该层主要负责对外提供API接口，处理所有用户请求和响应。每个文件实现一个功能模块的接口，确保前端与后端的通信。
+- **核心逻辑层（core）**：核心逻辑层包含了应用的核心业务逻辑，主要负责实现应用的核心功能，如模型推理、安全认证等
+- **数据访问层（db）**：数据访问层负责与数据库进行交互，执行增删改查（CRUD）操作，确保数据的存取操作与数据库结构的解
+- **数据模型层（models）**：数据模型层定义了应用的数据结构和模型，采用 ORM（对象关系映射）技术将数据库表映射为 Python 类，确保数据和数据库之间的无缝对接
+- **数据交换层（schemas）**：数据交换层负责定义输入输出的数据结构（Schema），主要利用 Pydantic 进行数据验证和序列化，确保前后端数据交换的正确性。
+- **测试模块（tests）**：测试模块用于编写单元测试、集成测试等，确保各个模块的功能正确且符合预期，保障项目的稳定性。
 
-***
+### 部署
 
-# Editing this README
+```
+pip install -r requirements.txt
+python -m app.main
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### 使用到的框架
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+- [FastAPI](https://fastapi.tiangolo.com/)
+- [Pytest](https://docs.pytest.org)
+- [ChromaDB](https://docs.trychroma.com/docs/overview/introduction)
 
-## Name
-Choose a self-explaining name for your project.
+### 版本控制
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+该项目使用Git进行版本管理。您可以在repository参看当前可用版本。
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.

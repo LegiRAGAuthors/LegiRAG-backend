@@ -1,0 +1,102 @@
+# version: '3.8'
+
+# services:
+#   db:
+#     image: mysql:8.0
+#     environment:
+#       MYSQL_DATABASE: testdb
+#       MYSQL_USER: testuser
+#       MYSQL_PASSWORD: test123
+#       MYSQL_ROOT_PASSWORD: root
+#     volumes:
+#       - dbdata:/var/lib/mysql
+#     healthcheck:
+#       test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+#       interval: 20s
+#       retries: 10
+#       start_period: 30s
+#       timeout: 10s
+#     networks:
+#       - testnet
+
+#   backend:
+#     image: rag-backend-image
+#     environment:
+#       DB_HOST: db
+#       DB_USER: testuser
+#       DB_PASSWORD: test123
+#       DB_NAME: testdb
+#       SECRET_KEY: test
+#     command: |
+#       bash -c "
+#         while ! mysqladmin ping -h db --silent; do
+#           echo 'Waiting for database to be ready...';
+#           sleep 2;
+#         done;
+#         uvicorn app.main:app --host 0.0.0.0 --port 8000"
+#     depends_on:
+#       db:
+#         condition: service_healthy
+#     ports:
+#       - "8000:8000"
+#     networks:
+#       - testnet
+
+# volumes:
+#   dbdata:
+
+# networks:
+#   testnet:
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: testdb
+      MYSQL_USER: testuser
+      MYSQL_PASSWORD: test123
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 20s
+      retries: 10
+      start_period: 30s
+      timeout: 10s
+    networks:
+      - testnet
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  backend:
+    image: rag-backend-image
+    environment:
+      DB_HOST: db
+      DB_USER: testuser
+      DB_PASSWORD: test123
+      DB_NAME: testdb
+      SECRET_KEY: test
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    networks:
+      - testnet
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/docs" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  dbdata:
+
+
+networks:
+  testnet:
