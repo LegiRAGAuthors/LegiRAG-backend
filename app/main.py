@@ -1,11 +1,22 @@
+# 获取当前脚本所在的目录
+import os
+import sys
+
+
+current_dir = os.path.dirname(os.path.abspath(__file__))
+root_dir = os.path.dirname(current_dir)
+sys.path.append(root_dir)
+
+
 from contextlib import asynccontextmanager
 from typing import List
 from app.db import SessionLocal,Base,engine
 from fastapi import FastAPI, Depends
-from app.api import user_router,chat_router
+from app.api import user_router,chat_router,reminder_router
 from fastapi.middleware.cors import CORSMiddleware
 ####################################################
 @asynccontextmanager
+
 async def lifespan(app: FastAPI):
     print("启动前执行")
     Base.metadata.create_all(bind=engine)
@@ -30,8 +41,10 @@ async def root():
     return {"message": "Hello World"}
 
 app.include_router(user_router, prefix="/users", tags=["users"])
-app.include_router(chat_router,prefix="/chats",tags=["chats"])
+app.include_router(chat_router,prefix="/legalConsultation/chats",tags=["chats"])
+app.include_router(reminder_router, prefix="/reminder", tags=["reminder"])
 # app.include_router(rag_router,prefix="/rag",tags=["rag"])
+
 
 if __name__ == '__main__':
     import uvicorn
