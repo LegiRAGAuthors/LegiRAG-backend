@@ -9,10 +9,11 @@ from ..models import ReminderChatModel
 from ..db import create_reminder_chat
 from app.schemas import QAPairBase,ChatDescriptionBase,QuestionOnly
 from fastapi import HTTPException
-from ..models import ReminderQAPairModel
+from ..models import ReminderQAPairModel,ReminderTaskModel
 from ..db import create_reminder_qa
 from app.core.rag import get_rag_answer_stream
 from fastapi.responses import StreamingResponse
+from app.core.rag import get_reminder_task
 
 
 router = APIRouter()
@@ -152,6 +153,99 @@ async def reminder_stream_rag_answer(
 
 
 #根据用户历史问题生成法律事务日程提醒
-# @router.post("/{chatid}/new")
-# async def create_reminder(chatid:int,user:User=Depends(get_current_active_user),  db: Session = Depends(SessionLocal)):
-          
+@router.post("/{chatid}/new")
+async def create_reminder(chatid:int,user:User=Depends(get_current_active_user),  db: Session = Depends(SessionLocal)):
+    # 查询聊天记录是否存在且属于当前用户
+    chat = db.query(ReminderChatModel).filter(ReminderChatModel.id == chatid, ReminderChatModel.user_id == user.id).first()
+
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat not found or does not belong to the current user")
+    # 获取该聊天记录中的所有问答对
+    qa_pairs = db.query(ReminderQAPairModel).filter(ReminderQAPairModel.chat_id == chatid).all()
+    if not qa_pairs:
+        raise HTTPException(status_code=404, detail="No QAs found for this chat")
+    
+    #把所有问答对拼起来喂给大模型，生成当前的case是什么样，并给出对应的待办事项清单
+    qa_text = "\n".join([f"Q: {qa.question}\nA: {qa.answer}" for qa in qa_pairs])
+    
+    #让大模型判断case是什么
+    prompt = f"请根据以下问答对，回答当前的案情是什么，\n\n{qa_text}"
+    
+    #调用大模型
+    tasks=get_reminder_task(prompt)
+
+    # return new_reminder
+
+#获取所有的待完成任务
+@router.get("/me")
+async def get_tasks(db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
+    """
+    获取当前认证用户的所有待完成任务
+    """
+    tasks = db.query(ReminderTaskModel).filter(ReminderTaskModel.user_id == current_user.id).all()
+    # if not chats:
+    #     raise HTTPException(status_code=404, detail="Chats not found")
+    return tasks if tasks else []
+
+# 获取指定事件的待办项
+@router.get("/{reminderid}")
+async def get_one_reminder(reminderid: int, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
+    # 查询聊天记录是否存在且属于当前用户
+    tasks = db.query(ReminderTaskModel).filter(ReminderTaskModel.reminderid == reminderid, ReminderTaskModel.user_id == current_user.id).first()
+
+    if not tasks:
+        raise HTTPException(status_code=404, detail="Chat not found or does not belong to the current user")
+
+    
+    # return qa_pairs
+    return tasks if tasks else []
+#修改指定事件的待办项
+@router.patch("/{reminderid}/{taskid}")
+async def update_one_task(reminderid: int,taskid:int, deadline: str, content:str,db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
+     task=db.query(ReminderTaskModel).filter(ReminderTaskModel.reminderid == reminderid, ReminderTaskModel.taskid == taskid, ReminderTaskModel.user_id == current_user.id).first()
+     if not task:
+            raise HTTPException(status_code=404, detail="Chat not found or does not belong to the current user") 
+     task.deadline=deadline
+     task.content=content
+     db.commit()
+     db.refresh(task)
+     return task
+
+#删除reminder的接口
+@router.delete("/{reminderid}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_one_reminder(reminderid: int, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
+    # 查询该聊天记录是否存在且属于当前用户
+    tasks = db.query(ReminderTaskModel).filter(ReminderTaskModel.reminderid == reminderid, ReminderTaskModel.user_id == current_user.id).first()
+
+    if not tasks:
+        raise HTTPException(status_code=404, detail="Chat not found or does not belong to the current user")
+    # 删除该聊天记录
+    db.delete(tasks)
+    db.commit()
+
+    return {"detail": "Chat deleted successfully"}
+
+#删除task的接口
+@router.delete("/{reminderid}/{taskid}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_one_task(reminderid: int,taskid:int, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
+    # 查询该聊天记录是否存在且属于当前用户
+    task = db.query(ReminderTaskModel).filter(ReminderTaskModel.reminderid == reminderid, ReminderTaskModel.taskid == taskid, ReminderTaskModel.user_id == current_user.id).first()
+
+    if not task:
+        raise HTTPException(status_code=404, detail="Chat not found or does not belong to the current user")
+    # 删除该聊天记录
+    db.delete(task)
+    db.commit()
+
+    return {"detail": "Chat deleted successfully"}
+
+#编辑任务的接口
+@router.patch("edit/{reminderid}")
+async def update_one_task(reminderid: int,case:str,db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
+     task=db.query(ReminderTaskModel).filter(ReminderTaskModel.reminderid == reminderid, ReminderTaskModel.user_id == current_user.id).first()
+     if not task:
+            raise HTTPException(status_code=404, detail="Chat not found or does not belong to the current user") 
+     task.case=case
+     db.commit()
+     db.refresh(task)
+     return task

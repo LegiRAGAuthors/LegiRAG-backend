@@ -1,4 +1,9 @@
 from .UserModel import UserModel as UserModel
 from .ChatModel import ChatModel
 from .QAPairModel import QAPairModel
-__all__ = ["UserModel","ChatModel","QAPairModel"]
+from .ReminderTaskModel import ReminderTaskModel
+from .SuggestReportModel import SuggestReportModel
+from .SuggestChatModel import SuggestChatModel
+from .KonwledgeModel import KonwledgeModel
+from .KnowledgeDetailModel import KnowledgeDetailModel
+__all__ = ["UserModel","ChatModel","QAPairModel","ReminderTaskModel","SuggestReportModel","SuggestChatModel","KonwledgeModel","KnowledgeDetailModel"]
