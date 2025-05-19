@@ -15,3 +15,5 @@ class UserModel(Base):
     disabled = Column(Boolean, default=False)
 
     chats = relationship("ChatModel", back_populates="user")
+    reminderchats = relationship("ReminderChatModel", back_populates="user")
+    suggestchat = relationship("SuggestChatModel", back_populates="user")

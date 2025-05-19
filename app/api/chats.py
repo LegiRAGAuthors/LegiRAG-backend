@@ -8,14 +8,16 @@ from sqlalchemy.orm import Session
 
 from app.core.rag import get_rag_answer_stream
 
-from ..db import SessionLocal, get_user_by_username, create_user,create_chat,create_qa
+from ..db import SessionLocal, get_user_by_username, create_user,create_chat,create_qa,get_response_stream
 from app.schemas import Token, User, UserCreate, UserBase, QAPairBase,ChatDescriptionBase,QuestionOnly
 from app.core import create_access_token, authenticate_user, ACCESS_TOKEN_EXPIRE_MINUTES, get_password_hash,get_current_active_user
 from typing import Annotated, Optional
 from datetime import datetime, timedelta, timezone
 from ..models import UserModel, ChatModel, QAPairModel
+from app.core import CustomResponse
 
 router = APIRouter()
+
 
 # 在登陆后进入进入rags应用后，需要调用这个来展示侧边栏chat列表
 @router.get("/me")
@@ -152,5 +154,45 @@ async def stream_rag_answer(
 
         # 最后输出参考文档
         yield full_answer+f"\n\n---\n### 参考内容：\n {reference_contents}"
+
+    return StreamingResponse(answer_streamer(), media_type="text/plain")
+#生成摘要
+@router.get("/{chat_id}/summary")
+async def generate_summary(
+    chat_id: int,
+    user: User = Depends(get_current_active_user),
+    db: Session = Depends(SessionLocal)
+):
+    # 查询当前聊天
+    chat = db.query(ChatModel).filter(ChatModel.id == chat_id, ChatModel.user_id == user.id).first()
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat not found or does not belong to the user")
+
+    # 获取聊天记录中的所有问答对
+    qa_pairs = db.query(QAPairModel).filter(QAPairModel.chat_id == chat_id).all()
+
+    if not qa_pairs:
+        raise HTTPException(status_code=404, detail="No Q&A pairs found for this chat")
+
+    
+    q_and_a = " ".join([pair.question + " " + pair.answer for pair in qa_pairs])
+
+    # 调用 RAG 模型生成摘要，需要写成流式(TODO)生成
+       
+    prompt=f"请为以下内容生成一个简短的咨询回顾报告：\n{q_and_a}"
+    response =  get_response_stream(db,prompt)
+
+    summary = ""
+    async def answer_streamer():
+        nonlocal summary
+        for chunk in response:
+            
+            content = getattr(chunk.choices[0].delta, "content", "") if hasattr(chunk.choices[0], "delta") else ""
+            # content = chunk.choices[0].delta.get("content", "")
+            summary += content
+            yield content
+            await asyncio.sleep(0) 
+
+        yield summary
 
     return StreamingResponse(answer_streamer(), media_type="text/plain")

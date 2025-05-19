@@ -1,10 +1,11 @@
-from fastapi import APIRouter,Depends, HTTPException
+from fastapi import APIRouter,Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 from ..db import SessionLocal
 from app.core import CustomResponse
 from app.schemas import User
 from app.core import get_current_active_user
-from app.models import KonwledgeModel,KnowledgeDetailModel
+from ..models import KonwledgeModel,KnowledgeDetailModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter()
 
@@ -14,7 +15,7 @@ async def get_all_reports(db: Session = Depends(SessionLocal), current_user: Use
   
     results = db.query(KonwledgeModel).filter(KonwledgeModel.user_id == current_user.id).all()
     data=[
-        {
+    {
         "typeid":result.reportid,
         "knowledgeName":result.konwledgeName,
     }
@@ -35,10 +36,31 @@ async def get_qa_pairs(typeid: int, db: Session = Depends(SessionLocal), current
         {
         "typeid":result.reportid,
         "knowledgeName":result.konwledgeName,
+        "content":result.content,
+        "type":result.type
     }
     for result in results
     ]
     return CustomResponse(
         code=200, message="success", data=data
     )
+
+#在知识库中新增内容
+# @router.post( "/{typeid}/new")
+# async def upload_knowledge(
+#     file: UploadFile = File(...),  db:  AsyncSession = Depends(SessionLocal),  current_user: User = Depends(get_current_active_user)
+# ):
+#     try:
+#         content = await file.read()
+#         # result = await create_prompt_dataset(
+#         #     db, content, file.filename, name, description, current_user.id
+#         # )
+#         return CustomResponse(code=200, message="dataset created", data=result)
+#     except ValueError as e:
+#         raise HTTPException(status_code=400, detail=str(e))
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
+
+
+
     

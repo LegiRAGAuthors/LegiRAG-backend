@@ -6,6 +6,6 @@ class SuggestReportModel(Base):
 
     reportid = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    path=Column(String(255),nullable=False, unique=True)
-    name=Column(String(255),nullable=False)
+    name= Column(String(255), nullable=False)
+    content= Column(Text, nullable=False)
     createtime=Column(String(255),nullable=False)

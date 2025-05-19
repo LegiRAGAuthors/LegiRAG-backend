@@ -1,26 +1,64 @@
+from datetime import datetime
+from io import BytesIO
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from ..models import SuggestReportModel
 from sqlalchemy.orm import Session
 from app.models import ReminderChatModel
+from fpdf import FPDF
+from zhipuai import ZhipuAI
 
-async def get_report_path_by_id(
-    db: AsyncSession,
-    dataset_id: int,
+client = ZhipuAI(api_key="323c7e86733143dcaae9074667612fa6.2YV3uQFpei2PkrkZ")
+
+def get_report_content_by_id(
+    db: Session,
+    reportid: int,
     user_id: int
 ) -> str:
-    stmt = select(SuggestReportModel).where(
-        SuggestReportModel.datasetid == dataset_id,
-        SuggestReportModel.userid == user_id
-    )
-    result = await db.execute(stmt)
-    report = result.scalar_one_or_none()
+    report = db.query(SuggestReportModel).filter(
+        SuggestReportModel.reportid == reportid,
+        SuggestReportModel.user_id == user_id
+    ).first()
     if not report:
         return None
-    return report.path
+    return report.content
 
 def create_suggest_chat(db: Session, db_chat: ReminderChatModel) -> ReminderChatModel:
     db.add(db_chat)
     db.commit()
     db.refresh(db_chat)
     return db_chat
+
+def text_to_pdf(text: str) -> bytes:
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.add_font('SimHei', '', 'app/fonts/SimHei.ttf', uni=True)
+    pdf.set_font('SimHei', size=12)
+    for line in text.split('\n'):
+        pdf.cell(200, 10, txt=line, ln=1)
+    pdf_str = pdf.output(dest='S').encode('latin1')
+    return pdf_str
+
+def generate_report_content(prompt:str) -> str:
+    response = client.chat.completions.create(
+        model="glm-4-plus",
+        messages=[
+            {"role": "user", "content": prompt}
+        ]
+    )
+    report=response.choices[0].message.content
+    return report
+
+def addReport(db: Session, content:str,user_id:int) -> SuggestReportModel:
+    now = datetime.now()
+    formatted_time = now.strftime("%Y-%m-%dT%H:%M:%S")
+    report = SuggestReportModel(
+        name="报告"+formatted_time,
+        content=content,
+        user_id=user_id,
+        createtime=formatted_time,
+    )
+    db.add(report)
+    db.commit()
+    db.refresh(report)
+    return report

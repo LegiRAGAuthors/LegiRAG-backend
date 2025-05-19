@@ -10,9 +10,7 @@ class SuggestChatModel(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     description = Column(String(255), default="New Chat")  
-    user = relationship("UserModel", back_populates="reminderchats")
-
-    qa_pairs = relationship("SuggestQAPairModel", back_populates="suggestchat",cascade="all,delete-orphan")
+    user = relationship("UserModel", back_populates="suggestchat")
 
     __table_args__ = (
         Index('idx_user_chat', 'user_id', 'created_at'),  
