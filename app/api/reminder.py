@@ -19,6 +19,7 @@ from ..db import create_reminder_qa
 from app.core.rag import get_rag_answer_stream
 from fastapi.responses import StreamingResponse
 from app.core.reminder_generate import get_reminder_task
+from app.core.CustomResponse import CustomResponse
 
 
 router = APIRouter()
@@ -213,7 +214,10 @@ async def create_reminder(chatid:int,user:User=Depends(get_current_active_user),
         })
         next_taskid += 1
     db.commit()
-    return result
+    return CustomResponse(
+        code=201, message="成功生成", data=result
+    )
+    # return result
     # return new_reminder
 
 #获取所有的待完成任务
@@ -225,8 +229,10 @@ async def get_tasks(db: Session = Depends(SessionLocal), current_user: User = De
     tasks = db.query(ReminderTaskModel).filter(ReminderTaskModel.user_id == current_user.id).all()
     # if not chats:
     #     raise HTTPException(status_code=404, detail="Chats not found")
-    return tasks if tasks else []
-
+    
+    return CustomResponse(
+        code=200, message="成功获取", data=tasks
+    )
 # 获取指定事件的待办项
 @router.get("/getreminder/{reminderid}")
 async def get_one_reminder(reminderid: int, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
@@ -238,7 +244,9 @@ async def get_one_reminder(reminderid: int, db: Session = Depends(SessionLocal),
 
     
     # return qa_pairs
-    return tasks if tasks else []
+    return CustomResponse(
+        code=200, message="成功获取", data=tasks
+    )
 #修改指定事件的待办项
 @router.patch("/modifytask/{reminderid}/{taskid}")
 async def update_one_task(reminderid: int,taskid:int, update: TaskUpdate,db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
@@ -249,10 +257,13 @@ async def update_one_task(reminderid: int,taskid:int, update: TaskUpdate,db: Ses
      task.content=update.content
      db.commit()
      db.refresh(task)
-     return task
+     return {
+         "code":200,
+         "message":"成功修改"
+     }
 
 #删除reminder的接口
-@router.delete("/deletereminder/{reminderid}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/deletereminder/{reminderid}")
 async def delete_one_reminder(reminderid: int, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
     # 查询该聊天记录是否存在且属于当前用户
     tasks = db.query(ReminderTaskModel).filter(ReminderTaskModel.reminderid == reminderid, ReminderTaskModel.user_id == current_user.id).all()
@@ -264,10 +275,13 @@ async def delete_one_reminder(reminderid: int, db: Session = Depends(SessionLoca
          db.delete(task)
     db.commit()
 
-    return {"detail": "Chat deleted successfully"}
+    return {
+        "code":200,
+        "message":"成功删除"
+    }
 
 #删除task的接口
-@router.delete("/deletetask/{reminderid}/{taskid}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/deletetask/{reminderid}/{taskid}")
 async def delete_one_task(reminderid: int,taskid:int, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
     # 查询该聊天记录是否存在且属于当前用户
     tasks = db.query(ReminderTaskModel).filter(ReminderTaskModel.reminderid == reminderid, ReminderTaskModel.taskid == taskid, ReminderTaskModel.user_id == current_user.id).all()
@@ -279,7 +293,10 @@ async def delete_one_task(reminderid: int,taskid:int, db: Session = Depends(Sess
         db.delete(task)
     db.commit()
 
-    return {"detail": "Chat deleted successfully"}
+    return {
+        "code":200,
+        "message":"成功删除"
+    }
 
 #编辑任务的接口
 @router.patch("/edit/{reminderid}")
@@ -291,4 +308,8 @@ async def update_one_task(reminderid: int,update:ReminderUpdate,db: Session = De
         task.case=update.case
      db.commit()
      db.refresh(task)
+     return {
+        "code":201,
+        "message":"编辑成功"
+    }
  

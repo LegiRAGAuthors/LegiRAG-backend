@@ -177,9 +177,8 @@ async def generate_summary(
     
     q_and_a = " ".join([pair.question + " " + pair.answer for pair in qa_pairs])
 
-    # 调用 RAG 模型生成摘要，需要写成流式(TODO)生成
        
-    prompt=f"请为以下内容生成一个简短的咨询回顾报告：\n{q_and_a}"
+    prompt=f"请用markdown格式为以下内容生成一个简短的咨询回顾报告：\n{q_and_a}"
     response =  get_response_stream(db,prompt)
 
     summary = ""
@@ -193,6 +192,10 @@ async def generate_summary(
             yield content
             await asyncio.sleep(0) 
 
-        yield summary
+    filename = f"summary_{chat_id}.md"
+    headers = {
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Content-Type": "text/markdown"
+    }
 
-    return StreamingResponse(answer_streamer(), media_type="text/plain")
+    return StreamingResponse(answer_streamer(), headers=headers, media_type="text/markdown")

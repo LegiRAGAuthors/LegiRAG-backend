@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.models import ChatModel, QAPairModel
 from zhipuai import ZhipuAI
 
-client = ZhipuAI(api_key="323c7e86733143dcaae9074667612fa6.2YV3uQFpei2PkrkZ")
+client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
 def create_chat(db: Session, db_chat: ChatModel) -> ChatModel:
     db.add(db_chat)
     db.commit()

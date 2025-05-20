@@ -105,7 +105,7 @@ async def create_chat_by_type(
             })
 
         return CustomResponse(
-            code=200, message="success", data=data
+            code=200, message="成功生成", data=data
         )
 
     except HTTPException as he:
@@ -131,3 +131,6 @@ async def create_report(
         raise he
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
+    return CustomResponse(
+        code=201, message="成功生成", data={"content": content} 
+    )

@@ -4,7 +4,7 @@ from modelscope.pipelines import pipeline
 import chromadb
 import numpy as np
 _embedding = pipeline("sentence-embedding", "damo/nlp_corom_sentence-embedding_chinese-base")
-client = ZhipuAI(api_key="323c7e86733143dcaae9074667612fa6.2YV3uQFpei2PkrkZ")
+client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
 #chroma_client = chromadb.HttpClient(host="localhost", port=8001)
 # chroma_client = chromadb.HttpClient(host="10.54.2.116", port=8001)
 #chroma_client = chromadb.HttpClient(host="host.docker.internal", port=8001)
