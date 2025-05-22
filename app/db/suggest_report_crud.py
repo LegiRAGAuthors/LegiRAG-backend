@@ -3,6 +3,7 @@ from io import BytesIO
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from ..models import SuggestReportModel
+from ..models.SuggestChatModel import SuggestChatModel
 from sqlalchemy.orm import Session
 from app.models import ReminderChatModel
 from fpdf import FPDF
@@ -23,7 +24,7 @@ def get_report_content_by_id(
         return None
     return report.content
 
-def create_suggest_chat(db: Session, db_chat: ReminderChatModel) -> ReminderChatModel:
+def create_suggest_chat(db: Session, db_chat: SuggestChatModel) -> SuggestChatModel:
     db.add(db_chat)
     db.commit()
     db.refresh(db_chat)
