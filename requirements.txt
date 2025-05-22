@@ -20,11 +20,12 @@ transformers==4.30.2
 sentencepiece==0.1.99
 numpy==1.23.0
 zhipuai
+qdrant-client
 
 ############################# 如果test运行不成功的话，尝试pip
-onnxruntime==1.16.3
-pytest 
-pytest-asyncio 
+# onnxruntime==1.16.3
+# pytest 
+# pytest-asyncio 
 
 fpdf
 

@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from typing import List
 from app.db import SessionLocal,Base,engine
 from fastapi import FastAPI, Depends
-from app.api import user_router,chat_router,reminder_router,suggestReport_router,knowledge_router
+from app.api import user_router,chat_router,reminder_router,suggestReport_router,knowledge_router,upload_router
 from fastapi.middleware.cors import CORSMiddleware
 ####################################################
 
@@ -119,6 +119,7 @@ app.include_router(chat_router,prefix="/legalConsultation/chats",tags=["chats"])
 app.include_router(reminder_router, prefix="/reminder", tags=["reminder"])
 app.include_router(suggestReport_router, prefix="/suggestReport", tags=["suggestReport"])
 app.include_router(knowledge_router, prefix="/knowledge", tags=["knowledge"])
+app.include_router(upload_router,prefix="/upload",tags=["upload"])
 # app.include_router(rag_router,prefix="/rag",tags=["rag"])
 
 

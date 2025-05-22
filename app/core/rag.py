@@ -7,7 +7,7 @@ from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 from ..models import UserModel, ChatModel, QAPairModel
 from ..schemas import  User
-import chromadb
+# import chromadb
 import numpy as np
 import heapq
 from qdrant_client import QdrantClient
@@ -21,7 +21,7 @@ collections = qdrant.get_collections().collections
 
 
 def get_k_info(question_text:str,k:int):
-    question_vector=_embedding(question_text).tolist()
+    question_vector=_embedding.encode(question_text).tolist()
     all_results=[]
     for collection in collections:
         collection_name=collection.name
@@ -38,7 +38,7 @@ def get_k_info(question_text:str,k:int):
                 "score":item.score,
                 "payload":item.payload
             })
-    top_k=heapq.nlargest(k,all,key=lambda x: x["score"])
+    top_k=heapq.nlargest(k,all_results,key=lambda x: x["score"])
     return top_k
 
 def get_rag_answer_stream(question_txt: str):
@@ -62,7 +62,13 @@ def get_rag_answer_stream(question_txt: str):
     # 返回的是最终 prompt、匹配到的文档名列表（子collection名）、和流式响应生成器
     return final_prompt, None, response,None
 
-
+# # 测试运行：(backend) D:\Grade3\SoftWare3\codes\iterate3_backend_core>python -m app.core.rag
+# if __name__=="__main__":
+#     print("=============================测最后的结果==========================")
+#     results=get_k_info("合同到期房东不退押金",10)
+#     for result in results:
+#         print(result)
+#     print("*"*100)
 
 # def get_rag_answer_stream_v2(question_txt: str,chat_id:int):
 #     # return str,str,str,str

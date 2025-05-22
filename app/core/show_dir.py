@@ -10,7 +10,7 @@ from qdrant_client.models import PointStruct, VectorParams, Distance
 from .paser_law import find_law_article_by_arabic_id
 
 model =  SentenceTransformer("shibing624/text2vec-base-chinese")
-# qdrant = QdrantClient(host="localhost", port=6333)
+qdrant = QdrantClient(host="localhost", port=6333)
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
 
 # 将word转换为makedown
@@ -54,35 +54,34 @@ def split_markdown(md_text: str, max_chars: int = 500) -> list:
     return chunks
 
 
-def upload_articles(collection_name,client,blocks,filename):
-    """
-    collection_name:要加入到哪个collection里面，现在有：law_articles、law_cases law_knowledge
-    client:qdrant_client
-    blocks:要插入的分割好的文本
-    filename:文本名称
-    """
-    points = []
-    for block in blocks:
-        timestamp = datetime.datetime.now().isoformat()
-        vector = model.encode(block).tolist()
-        points.append(
-            PointStruct(
-                id=str(uuid.uuid4()),
-                vector=vector,
-                payload={
-                    "source_file": filename,
-                    "content": block,
-                    "timestamp":timestamp
-                }
-            )
-        )
-    if points:  # 如果当前文件解析出的内容不为空才执行 upsert
-        client.upsert(
-            collection_name=collection_name,
-            points=points
-        )
-    else:
-        print(f"Skipped empty file: {filename}")
+# def upload_articles(collection_name,blocks,filename):
+#     """
+#     collection_name:要加入到哪个collection里面，现在有：law_articles、law_cases law_knowledge
+#     blocks:要插入的分割好的文本
+#     filename:文本名称
+#     """
+#     points = []
+#     for block in blocks:
+#         timestamp = datetime.datetime.now().isoformat()
+#         vector = model.encode(block).tolist()
+#         points.append(
+#             PointStruct(
+#                 id=str(uuid.uuid4()),
+#                 vector=vector,
+#                 payload={
+#                     "source_file": filename,
+#                     "content": block,
+#                     "timestamp":timestamp
+#                 }
+#             )
+#         )
+#     if points:  # 如果当前文件解析出的内容不为空才执行 upsert
+#         qdr.upsert(
+#             collection_name=collection_name,
+#             points=points
+#         )
+#     else:
+#         print(f"Skipped empty file: {filename}")
 
 
 def parse_case(text: str) -> Dict:
@@ -132,22 +131,22 @@ def parse_case(text: str) -> Dict:
         "payload": payload
     }
 
-def upload_case(collection_name:str,client,case):
-    # case = parse_case(file_path)
-    if case is None:
-        return
-    vector = model.encode(case['fact'])
+# def upload_case(collection_name:str,client,case):
+#     # case = parse_case(file_path)
+#     if case is None:
+#         return
+#     vector = model.encode(case['fact'])
 
-    point = PointStruct(
-        id=str(uuid.uuid4()),
-        vector=vector.tolist(),
-        payload=case['payload']
-    )
-    # logger.info(f"当前文件的案件名为:{case['payload']['案件名']}")
-    client.upsert(
-        collection_name=collection_name,
-        points=[point]
-    )
+#     point = PointStruct(
+#         id=str(uuid.uuid4()),
+#         vector=vector.tolist(),
+#         payload=case['payload']
+#     )
+#     # logger.info(f"当前文件的案件名为:{case['payload']['案件名']}")
+#     client.upsert(
+#         collection_name=collection_name,
+#         points=[point]
+#     )
 
 def split_markdown_by_title(content, title_pattern=r"^###\s*(.*)"):
     """
@@ -180,28 +179,29 @@ def split_markdown_by_title(content, title_pattern=r"^###\s*(.*)"):
     
     return blocks
 
-def upload_knowledge(collection_name,client,blocks,filename):
-    points=[]
-    for block in blocks:
-        timestamp=datetime.datetime.now().isoformat()
-        vector=model.encode(block["text"]).tolist()
-        points.append(
-            PointStruct(
-                id=point_id,
-                vector=vector,
-                payload={
-                    "source_file":dir,
-                    "timestamp":timestamp,
-                    "title":block["title"],
-                    "content":block["text"],
-                }
-            )
-        )
-        point_id+=1
-    if points:
-        client.upsert(
-            collection_name=collection_name,
-            points=points
-        )
-    else:
-        print(f"Skipped empty file:{dir}{filename}")
+# def upload_knowledge(collection_name,client,blocks,filename):
+#     points=[]
+#     for block in blocks:
+#         timestamp=datetime.datetime.now().isoformat()
+#         vector=model.encode(block["text"]).tolist()
+#         points.append(
+#             PointStruct(
+#                 id=point_id,
+#                 vector=vector,
+#                 payload={
+#                     "source_file":dir,
+#                     "timestamp":timestamp,
+#                     "title":block["title"],
+#                     "content":block["text"],
+#                 }
+#             )
+#         )
+#         point_id+=1
+#     if points:
+#         client.upsert(
+#             collection_name=collection_name,
+#             points=points
+#         )
+#     else:
+#         print(f"Skipped empty file:{dir}{filename}")
+
