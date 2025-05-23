@@ -70,50 +70,6 @@ def get_rag_answer_stream(question_txt: str):
 #         print(result)
 #     print("*"*100)
 
-# def get_rag_answer_stream_v2(question_txt: str,chat_id:int):
-#     # return str,str,str,str
-#     """
-#     返回 prompt 字符串、【文档对应的名字】、以及大模型流式响应迭代器
-#     # """
-#     retrieval_content = "mock" # 这里之后实现
-#     final_prompt = f"{question_txt},补充内容：{retrieval_content}"
-#     messages = get_messages_from_session(chat_id)
-#     messages.append({"role": "user", "content": final_prompt})
-#     response = client.chat.completions.create(
-#         model="glm-4-flash",
-#         messages=messages,
-#         stream=True,
-#         temperature = 0.7,
-#     )
-#
-#     # 返回的是最终 prompt、匹配到的文档名列表（子collection名）、和流式响应生成器
-#     return final_prompt, None, response, None
-#
-# async def get_session(chat_id: int, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
-#     # 查询聊天记录是否存在且属于当前用户
-#     chat = db.query(ChatModel).filter(ChatModel.id == chat_id, ChatModel.user_id == current_user.id).first()
-#
-#     if not chat:
-#         raise HTTPException(status_code=404, detail="Chat not found or does not belong to the current user")
-#
-#     # 获取该聊天记录中的所有问答对
-#     qa_pairs = db.query(QAPairModel).filter(QAPairModel.chat_id == chat_id).all()
-#
-#     # return qa_pairs
-#     return qa_pairs if qa_pairs else []
-# def get_messages_from_session(
-#     chat_id: int
-# ):
-#     qa_pairs = get_session(chat_id)
-#
-#     messages = [{"role": "system", "content": "你是一个智能助手,请主要回答我的问题，如果我补充的内容与之无关就忽略这些内容，如果我的补充内容与之有关则结合补充信息进行回答"}]
-#     for qa in qa_pairs:
-#         messages.append({"role": "user", "content": qa.user_input})
-#         messages.append({"role": "assistant", "content": qa.assistant_output})
-#
-#     return messages
-
-
 
 def get_session(chat_id: int, db: Session, current_user: User):
     chat = db.query(ChatModel).filter(ChatModel.id == chat_id, ChatModel.user_id == current_user.id).first()
@@ -133,7 +89,10 @@ def build_messages(system_prompt: str, qa_pairs: List[QAPairModel]) -> List[dict
 
 
 def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, current_user: User):
-    retrieval_content = "mock"
+
+    retrieval_content = ""
+    test_retrieval_content = get_k_info(question_txt,5)
+    print("chrunk:",test_retrieval_content)
     qa_pairs = get_session(chat_id, db, current_user)
     system_prompt = "你是一个智能助手,请主要回答我的问题，如果我补充的内容与之无关就忽略这些内容，如果我的补充内容与之有关则结合补充信息进行回答"
     messages = build_messages(system_prompt, qa_pairs)
