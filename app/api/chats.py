@@ -154,7 +154,7 @@ async def stream_rag_answer(
         create_qa(db, qa_pair)
 
         # 最后输出参考文档
-        yield full_answer+f"\n\n---\n### 参考内容：\n {reference_contents}"
+        yield full_answer+f"\n\n---\n### 参考内容：\n{reference_contents}"
 
     return StreamingResponse(answer_streamer(), media_type="text/plain")
 #生成摘要

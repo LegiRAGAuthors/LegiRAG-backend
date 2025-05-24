@@ -1,5 +1,6 @@
 # app/core/rag.py
-from typing import List
+import os
+from typing import List, Dict
 
 from zhipuai import ZhipuAI
 from modelscope.pipelines import pipeline
@@ -70,7 +71,54 @@ def get_rag_answer_stream(question_txt: str):
 #         print(result)
 #     print("*"*100)
 
+def transform_payload_to_chunk(infos: List[Dict]):
+    context_parts = []
 
+    for info in infos:
+        collection = info.get('collection')
+        payload = info.get('payload', {})
+
+        if collection == 'law_knowledge':
+            title = payload.get('title', '未知标题')
+            content = payload.get('content', '')
+            context_parts.append(f"{title} \n{content}")
+
+        elif collection == 'law_articles':
+            # file_name = payload.get('file', '未知文件')
+            # file_base = os.path.splitext(file_name)[0]  # 去掉 .md 或其他后缀
+            content = payload.get('content', '')
+            context_parts.append(f"{content}")
+
+        elif collection == 'law_cases':
+            case_name = payload.get('案件名', '未知案件')
+            fact = payload.get('事实描述', '')
+            defendant = payload.get('被告', '')
+            fine = payload.get('罚款', '')
+            crime = payload.get('罪名', '')
+            law = payload.get('相关法条', '')
+            death = payload.get('死刑', '')
+            life = payload.get('无期徒刑', '')
+            prison = payload.get('有期徒刑', '')
+
+
+            formatted_case = f"""【**案例**】：**{case_name}**"""
+            if fact:
+                formatted_case += f"\n**事实描述**：\n{fact}"
+            if defendant:
+                formatted_case += f"\n**被告**：{defendant}"
+            if crime:
+                formatted_case += f"\n**罪名**：{crime}"
+            if fine:
+                formatted_case += f"\n**罚款**：{fine}"
+            if law:
+                formatted_case += f"\n**相关法条**：\n{law}"
+            if any([prison, life, death]):
+                formatted_case += f"\n**有期徒刑**：{prison}；**无期徒刑**：{life}；**死刑**：{death}"
+            context_parts.append(formatted_case)
+
+    return context_parts
+        # 暂时不格式化格式化为一个清晰的段落
+        # context_parts.append(f"【来源】{source}\n{content}")
 def get_session(chat_id: int, db: Session, current_user: User):
     chat = db.query(ChatModel).filter(ChatModel.id == chat_id, ChatModel.user_id == current_user.id).first()
     if not chat:
@@ -90,24 +138,27 @@ def build_messages(system_prompt: str, qa_pairs: List[QAPairModel]) -> List[dict
 
 def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, current_user: User):
 
-    retrieval_content = ""
-    test_retrieval_content = get_k_info(question_txt,5)
-    print("chrunk:",test_retrieval_content)
+
+    retrieval_infos = get_k_info(question_txt,5)
+    print("chrunk:",retrieval_infos)
+    formatted_chunk_list = transform_payload_to_chunk(retrieval_infos)
+    retrieval_content = "\n".join([f"{i+1}. {p}" for i, p in enumerate(formatted_chunk_list)])
     qa_pairs = get_session(chat_id, db, current_user)
     system_prompt = "你是一个智能助手,请主要回答我的问题，如果我补充的内容与之无关就忽略这些内容，如果我的补充内容与之有关则结合补充信息进行回答"
     messages = build_messages(system_prompt, qa_pairs)
 
-    final_prompt = f"{question_txt},补充内容：{retrieval_content}"
+    final_prompt = f"""用户问题：{question_txt}\n补充内容：\n{retrieval_content}"""
+
     messages.append({"role": "user", "content": final_prompt})
 
     response = client.chat.completions.create(
         model="glm-4-flash",
         messages=messages,
         stream=True,
-        temperature=0.7,
+        temperature=0,
     )
 
-    return final_prompt, None, response, None
+    return final_prompt, None, response, retrieval_content
 
 
 
