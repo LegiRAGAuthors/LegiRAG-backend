@@ -43,6 +43,7 @@ def get_k_info(question_text:str,k:int):
     return top_k
 
 def get_rag_answer_stream(question_txt: str):
+   
     # return str,str,str,str
     """
     返回 prompt 字符串、【文档对应的名字】、以及大模型流式响应迭代器
@@ -137,7 +138,7 @@ def build_messages(system_prompt: str, qa_pairs: List[QAPairModel]) -> List[dict
 
 
 def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, current_user: User):
-
+   
 
     retrieval_infos = get_k_info(question_txt,5)
     print("chrunk:",retrieval_infos)

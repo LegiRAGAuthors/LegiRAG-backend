@@ -20,6 +20,7 @@ from app.core.rag import get_rag_answer_stream
 from fastapi.responses import StreamingResponse
 from app.core.reminder_generate import get_reminder_task
 from app.core.CustomResponse import CustomResponse
+from datetime import datetime
 
 
 router = APIRouter()
@@ -55,7 +56,7 @@ async def add_qa_to_reminder_chat(chat_id: int, qa: QAPairBase, user: User = Dep
         chat.description = (description[:10] + '...') if len(description) > 10 else description
         db.commit()  # 提交更改
 
-    qa_pair = ReminderQAPairModel(chat_id=chat.id, question=qa.question, answer=qa.answer)
+    qa_pair = ReminderQAPairModel(chat_id=chat.id, question=qa.question, answer=qa.answer,create_at=datetime.now())
     new_pair = create_reminder_qa(db,qa_pair)
     return new_pair
 
@@ -149,7 +150,8 @@ async def reminder_stream_rag_answer(
                 chat_id=chat.id,
                 question=question,
                 answer=full_answer,
-                reference=reference_contents
+                reference=reference_contents,
+                create_at=datetime.now()
             )
             create_reminder_qa(db, qa_pair)
         except Exception as e:

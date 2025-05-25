@@ -1,7 +1,8 @@
 from sqlalchemy.orm import relationship
 
 from app.db import Base
-from sqlalchemy import Column, Integer, String, Boolean,ForeignKey,Index,Text
+from sqlalchemy import Column, Integer, String, Boolean,ForeignKey,Index,Text,DateTime
+from datetime import datetime
 
 class ReminderQAPairModel(Base):
     __tablename__ = "reminder_qa_pairs"
@@ -11,7 +12,7 @@ class ReminderQAPairModel(Base):
     question = Column(Text, nullable=False)
     answer = Column(Text, nullable=False)
     reference=Column(Text,nullable=True)
-
+    created_at = Column(DateTime, default=datetime.utcnow)#add
     reminderchat = relationship("ReminderChatModel", back_populates="reminder_qa_pairs")
     
 
