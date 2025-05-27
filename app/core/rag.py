@@ -7,26 +7,26 @@ from modelscope.pipelines import pipeline
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 from ..models import UserModel, ChatModel, QAPairModel
-from ..schemas import  User
+from ..schemas import User
 # import chromadb
 import numpy as np
 import heapq
 from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
+from .rerank import reranker_cohere, reranker_bge
 
-
-_embedding =  SentenceTransformer("shibing624/text2vec-base-chinese")
+_embedding = SentenceTransformer("shibing624/text2vec-base-chinese")
 qdrant = QdrantClient(host="localhost", port=6333)
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
 collections = qdrant.get_collections().collections
 
 
-def get_k_info(question_text:str,k:int):
-    question_vector=_embedding.encode(question_text).tolist()
-    all_results=[]
+def get_k_info(question_text: str, k: int):
+    question_vector = _embedding.encode(question_text).tolist()
+    all_results = []
     for collection in collections:
-        collection_name=collection.name
-        result=qdrant.search(
+        collection_name = collection.name
+        result = qdrant.search(
             collection_name=collection_name,
             query_vector=question_vector,
             limit=k,
@@ -34,28 +34,34 @@ def get_k_info(question_text:str,k:int):
         )
         for item in result:
             all_results.append({
-                "collection":collection_name,
-                "id":item.id,
-                "score":item.score,
-                "payload":item.payload
+                "collection": collection_name,
+                "id": item.id,
+                "score": item.score,
+                "payload": item.payload
             })
-    top_k=heapq.nlargest(k,all_results,key=lambda x: x["score"])
+    top_k = heapq.nlargest(k, all_results, key=lambda x: x["score"])
     return top_k
 
 
 # 优化点3-业务侧做阈值过滤 —— 避免llm因为相关性较低的chunk跑偏，或者返回给前段时让用户体验感和信任度降低
-def filter_retrieval_by_score(retrievals: List[Dict], threshold=0.7) -> List[Dict]:
+def filter_retrieval_by_score(retrievals: List[Dict], threshold=0.7, min_k=5) -> List[Dict]:
     if not retrievals:
         return []
 
+    # Step 1: 先筛选出得分高于阈值的
     filtered = [r for r in retrievals if r['score'] >= threshold]
 
-    # 如果过滤后为空，保留得分最高的一个
-    if not filtered:
-        best = max(retrievals, key=lambda r: r['score'])
-        return [best]
+    # Step 2: 如果数量不足 min_k，从剩下的低分中补足
+    if len(filtered) < min_k:
+        remaining = [r for r in retrievals if r not in filtered]
+        # 按分数从高到低排序
+        remaining_sorted = sorted(remaining, key=lambda r: r['score'], reverse=True)
+        # 补足缺少的数量
+        needed = min_k - len(filtered)
+        filtered += remaining_sorted[:needed]
 
-    return filtered
+    # Step 3: 最多保留 min_k 个（防止重复补超）
+    return filtered[:min_k]
 
 
 # 新增：将上下文问答+当前问题传入 LLM，生成“适用于检索的完整问题”
@@ -73,6 +79,7 @@ def rewrite_query_with_history(qa_pairs: List[QAPairModel], current_question: st
         temperature=0,
     )
     return response.choices[0].message.content.strip()
+
 
 def transform_payload_to_chunk(infos: List[Dict]):
     context_parts = []
@@ -103,7 +110,6 @@ def transform_payload_to_chunk(infos: List[Dict]):
             life = payload.get('无期徒刑', '')
             prison = payload.get('有期徒刑', '')
 
-
             formatted_case = f"""【**案例**】：**{case_name}**"""
             if fact:
                 formatted_case += f"\n**事实描述**：\n{fact}"
@@ -120,8 +126,10 @@ def transform_payload_to_chunk(infos: List[Dict]):
             context_parts.append(formatted_case)
 
     return context_parts
-        # 暂时不格式化格式化为一个清晰的段落
-        # context_parts.append(f"【来源】{source}\n{content}")
+    # 暂时不格式化格式化为一个清晰的段落
+    # context_parts.append(f"【来源】{source}\n{content}")
+
+
 def get_session(chat_id: int, db: Session, current_user: User):
     chat = db.query(ChatModel).filter(ChatModel.id == chat_id, ChatModel.user_id == current_user.id).first()
     if not chat:
@@ -134,18 +142,16 @@ def get_session(chat_id: int, db: Session, current_user: User):
 def build_messages(system_prompt: str, qa_pairs: List[QAPairModel]) -> List[dict]:
     messages = [{"role": "system", "content": system_prompt}]
     for qa in qa_pairs:
-        messages.append({"role": "user", "content": qa. question})
+        messages.append({"role": "user", "content": qa.question})
         messages.append({"role": "assistant", "content": qa.answer})
     return messages
 
 
 def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, current_user: User):
-   
-
-    retrieval_infos = get_k_info(question_txt,5)
-    print("chrunk:",retrieval_infos)
+    retrieval_infos = get_k_info(question_txt, 5)
+    print("chrunk:", retrieval_infos)
     formatted_chunk_list = transform_payload_to_chunk(retrieval_infos)
-    retrieval_content = "\n".join([f"{i+1}. {p}" for i, p in enumerate(formatted_chunk_list)])
+    retrieval_content = "\n".join([f"{i + 1}. {p}" for i, p in enumerate(formatted_chunk_list)])
     qa_pairs = get_session(chat_id, db, current_user)
     system_prompt = "你是一个智能助手,请主要回答我的问题，如果我补充的内容与之无关就忽略这些内容，如果我的补充内容与之有关则结合补充信息进行回答"
     messages = build_messages(system_prompt, qa_pairs)
@@ -163,34 +169,90 @@ def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, curre
 
     return final_prompt, None, response, retrieval_content
 
+
+def get_rag_answer_stream_v4(question_txt: str, chat_id: int, db: Session, current_user: User):
+    # Step 1: 获取历史问答上下文
+    qa_pairs = get_session(chat_id, db, current_user)
+
+    # 优化点1 检索问题 —— 应对多轮对话
+    # Step 2: 使用历史问答改写当前问题为“用于检索的版本”
+    if len(qa_pairs) >= 1:
+        question_txt = rewrite_query_with_history(qa_pairs, question_txt)
+
+    # Step 3: 检索
+    retrieval_infos = get_k_info(question_txt, 10)
+
+    # step4 过滤检索chunk
+    # 优化点2 —— 应对llm回答错误以及chunk相关性低的
+    threshold = 0.7
+    filter_retrieval_infos = filter_retrieval_by_score(retrieval_infos, threshold)
+
+    formatted_chunk_list = transform_payload_to_chunk(filter_retrieval_infos)
+    # 重排序
+    print("before rerank: ",formatted_chunk_list)
+    rerank_chunk_list = reranker_cohere.rerank(question_txt, formatted_chunk_list, 5)
+    print("chunk size : ", len(rerank_chunk_list))
+    retrieval_content = "\n".join([f"{i + 1}. {p}" for i, p in enumerate(rerank_chunk_list)])
+    # print(retrieval_content)
+
+    # 优化点3 —— 应对参考资料无效导致的回答混淆
+    system_prompt = """你是一名智能问答助手，任务是基于提供的资料准确回答问题。
+    请不要添加任何没有依据的信息。保持客观、中立、简洁。"""
+    messages = build_messages(system_prompt, qa_pairs)
+    final_prompt = f"""
+    ## 用户提问：
+    {question_txt}
+
+    ## 请参考以下资料作答（如无关请忽略）：
+    {retrieval_content}
+
+    ## 回答要求：
+    - 优先使用资料内容作答；
+    - 如果资料不足，可补充你已有知识；
+    - 禁止虚构不存在的内容；
+    """
+    messages.append({"role": "user", "content": final_prompt})
+
+    response = client.chat.completions.create(
+        model="glm-4-flash",
+        messages=messages,
+        stream=True,
+        temperature=0,
+    )
+
+    return final_prompt, None, response, retrieval_content
+
+
 def get_rag_answer_stream_v3(question_txt: str, chat_id: int, db: Session, current_user: User):
     # Step 1: 获取历史问答上下文
     qa_pairs = get_session(chat_id, db, current_user)
 
     # 优化点1 检索问题 —— 应对多轮对话
     # Step 2: 使用历史问答改写当前问题为“用于检索的版本”
-    if len(qa_pairs) >=1:
+    if len(qa_pairs) >= 1:
         question_txt = rewrite_query_with_history(qa_pairs, question_txt)
+
     # Step 3: 检索
     retrieval_infos = get_k_info(question_txt, 5)
 
     # step4 过滤检索chunk
     # 优化点2 —— 应对llm回答错误以及chunk相关性低的
-    threshold = 0.5
-    filter_retrieval_infos = filter_retrieval_by_score(retrieval_infos,threshold)
+    threshold = 0.7
+    filter_retrieval_infos = filter_retrieval_by_score(retrieval_infos, threshold)
     formatted_chunk_list = transform_payload_to_chunk(filter_retrieval_infos)
-    retrieval_content = "\n".join([f"{i+1}. {p}" for i, p in enumerate(formatted_chunk_list)])
-    print(retrieval_content)
+    print("chunk size : ", len(formatted_chunk_list))
+    retrieval_content = "\n".join([f"{i + 1}. {p}" for i, p in enumerate(formatted_chunk_list)])
+    # print(retrieval_content)
     system_prompt = "你是一个智能助手,请主要回答我的问题，如果我补充的内容与之无关就忽略这些内容，如果我的补充内容与之有关则结合补充信息进行回答"
     messages = build_messages(system_prompt, qa_pairs)
 
     # 优化点3 —— 应对参考资料无效导致的回答混淆
     final_prompt = f"""用户问题：{question_txt}
 
-    【补充参考资料】：
+    【补充信息】：
     {retrieval_content}
 
-    请结合以上资料进行回答，如果资料中无相关信息，也可以根据你已有的知识判断。"""
+    请结合以上资料进行回答，如果资料中无相关信息，也可以根据你已有的知识判断,如果你们有相关知识，请不要凭空构造。"""
 
     messages.append({"role": "user", "content": final_prompt})
 
@@ -202,6 +264,8 @@ def get_rag_answer_stream_v3(question_txt: str, chat_id: int, db: Session, curre
     )
 
     return final_prompt, None, response, retrieval_content
+
+
 def get_rag_answer_stream(question_txt: str):
     # return str,str,str,str
     """
@@ -221,4 +285,3 @@ def get_rag_answer_stream(question_txt: str):
 
     # 返回的是最终 prompt、匹配到的文档名列表（子collection名）、和流式响应生成器
     return final_prompt, None, response, None
-
