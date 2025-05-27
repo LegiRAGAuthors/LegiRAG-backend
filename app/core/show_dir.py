@@ -205,3 +205,6 @@ def split_markdown_by_title(content, title_pattern=r"^###\s*(.*)"):
 #     else:
 #         print(f"Skipped empty file:{dir}{filename}")
 
+def extract_text_from_docx(file_path):
+    doc = Document(file_path)
+    return '\n'.join([para.text for para in doc.paragraphs])

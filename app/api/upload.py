@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from docx import Document
 import os
 import shutil
-from ..core.show_dir import docx_to_markdown,split_markdown,parse_case,split_markdown_by_title
+from ..core.show_dir import docx_to_markdown,split_markdown,parse_case,split_markdown_by_title,extract_text_from_docx
 from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
 from qdrant_client.models import PointStruct, VectorParams, Distance
@@ -203,3 +203,34 @@ async def get_files(collection_name):
             offset = next_page
     sorted_files = sorted(file_entries.items(), key=lambda x: x[1], reverse=True)
     return [f[0] for f in sorted_files]
+
+@router.post("/upload_template/")
+async def upload_docx(file: UploadFile = File(...)):
+    if not file.filename.endswith(".docx"):
+        return JSONResponse(status_code=400, content={"error": "仅支持 .docx 文件"})
+
+    # 保存上传的文件
+    file_path = os.path.join(UPLOAD_DIR, file.filename)
+    with open(file_path, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+    points=[]
+    vector=model.encode(file.filename).tolist()
+    content=extract_text_from_docx(file_path)
+    timestamp=datetime.datetime.now().isoformat()
+    points.append(PointStruct(
+        id=str(uuid.uuid4()),
+        vector=vector,
+        payload={
+            "filename":file.filename,
+            "content":content,
+            "timestamp":timestamp,
+        }
+    )
+    )
+    collection_name="law_templates"
+    if points:
+        qdrant.upsert(
+            collection_name=collection_name,
+            points=points
+        )
+
