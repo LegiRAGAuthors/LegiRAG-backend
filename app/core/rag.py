@@ -42,35 +42,37 @@ def get_k_info(question_text:str,k:int):
     top_k=heapq.nlargest(k,all_results,key=lambda x: x["score"])
     return top_k
 
-def get_rag_answer_stream(question_txt: str):
-   
-    # return str,str,str,str
-    """
-    返回 prompt 字符串、【文档对应的名字】、以及大模型流式响应迭代器
-    # """
-    
-    final_prompt = f"""{question_txt}"""
 
+# 优化点3-业务侧做阈值过滤 —— 避免llm因为相关性较低的chunk跑偏，或者返回给前段时让用户体验感和信任度降低
+def filter_retrieval_by_score(retrievals: List[Dict], threshold=0.7) -> List[Dict]:
+    if not retrievals:
+        return []
+
+    filtered = [r for r in retrievals if r['score'] >= threshold]
+
+    # 如果过滤后为空，保留得分最高的一个
+    if not filtered:
+        best = max(retrievals, key=lambda r: r['score'])
+        return [best]
+
+    return filtered
+
+
+# 新增：将上下文问答+当前问题传入 LLM，生成“适用于检索的完整问题”
+def rewrite_query_with_history(qa_pairs: List[QAPairModel], current_question: str) -> str:
+    # 只取最后 2 轮对话即可，避免 prompt 太长
+    history = "\n".join([f"Q: {qa.question}\nA: {qa.answer}" for qa in qa_pairs[-2:]])
+    prompt = f"""你是一个智能助手。下面是之前用户和你的对话内容：
+{history}
+现在用户继续提问：“{current_question}”
+请你根据上下文，将这个问题改写为一个语义完整、适合用来检索法律资料的问题："""
 
     response = client.chat.completions.create(
         model="glm-4-flash",
-        messages=[
-            {"role": "system", "content": "请回答我的问题"},
-            {"role": "user", "content": final_prompt}
-        ],
-        stream=True
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0,
     )
-
-    # 返回的是最终 prompt、匹配到的文档名列表（子collection名）、和流式响应生成器
-    return final_prompt, None, response,None
-
-# # 测试运行：(backend) D:\Grade3\SoftWare3\codes\iterate3_backend_core>python -m app.core.rag
-# if __name__=="__main__":
-#     print("=============================测最后的结果==========================")
-#     results=get_k_info("合同到期房东不退押金",10)
-#     for result in results:
-#         print(result)
-#     print("*"*100)
+    return response.choices[0].message.content.strip()
 
 def transform_payload_to_chunk(infos: List[Dict]):
     context_parts = []
@@ -161,5 +163,62 @@ def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, curre
 
     return final_prompt, None, response, retrieval_content
 
+def get_rag_answer_stream_v3(question_txt: str, chat_id: int, db: Session, current_user: User):
+    # Step 1: 获取历史问答上下文
+    qa_pairs = get_session(chat_id, db, current_user)
 
+    # 优化点1 检索问题 —— 应对多轮对话
+    # Step 2: 使用历史问答改写当前问题为“用于检索的版本”
+    if len(qa_pairs) >=1:
+        question_txt = rewrite_query_with_history(qa_pairs, question_txt)
+    # Step 3: 检索
+    retrieval_infos = get_k_info(question_txt, 5)
+
+    # step4 过滤检索chunk
+    # 优化点2 —— 应对llm回答错误以及chunk相关性低的
+    threshold = 0.5
+    filter_retrieval_infos = filter_retrieval_by_score(retrieval_infos,threshold)
+    formatted_chunk_list = transform_payload_to_chunk(filter_retrieval_infos)
+    retrieval_content = "\n".join([f"{i+1}. {p}" for i, p in enumerate(formatted_chunk_list)])
+    print(retrieval_content)
+    system_prompt = "你是一个智能助手,请主要回答我的问题，如果我补充的内容与之无关就忽略这些内容，如果我的补充内容与之有关则结合补充信息进行回答"
+    messages = build_messages(system_prompt, qa_pairs)
+
+    # 优化点3 —— 应对参考资料无效导致的回答混淆
+    final_prompt = f"""用户问题：{question_txt}
+
+    【补充参考资料】：
+    {retrieval_content}
+
+    请结合以上资料进行回答，如果资料中无相关信息，也可以根据你已有的知识判断。"""
+
+    messages.append({"role": "user", "content": final_prompt})
+
+    response = client.chat.completions.create(
+        model="glm-4-flash",
+        messages=messages,
+        stream=True,
+        temperature=0,
+    )
+
+    return final_prompt, None, response, retrieval_content
+def get_rag_answer_stream(question_txt: str):
+    # return str,str,str,str
+    """
+    返回 prompt 字符串、【文档对应的名字】、以及大模型流式响应迭代器
+    # """
+
+    final_prompt = f"""{question_txt}"""
+
+    response = client.chat.completions.create(
+        model="glm-4-flash",
+        messages=[
+            {"role": "system", "content": "请回答我的问题"},
+            {"role": "user", "content": final_prompt}
+        ],
+        stream=True
+    )
+
+    # 返回的是最终 prompt、匹配到的文档名列表（子collection名）、和流式响应生成器
+    return final_prompt, None, response, None
 
