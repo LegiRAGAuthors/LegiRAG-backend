@@ -10,7 +10,7 @@ sys.path.append(root_dir)
 
 from contextlib import asynccontextmanager
 from typing import List
-from app.db import SessionLocal,Base,engine
+from app.db import SessionLocal,Base,engine,template
 from fastapi import FastAPI, Depends
 from app.api import user_router,chat_router,reminder_router,suggestReport_router,knowledge_router,upload_router
 from fastapi.middleware.cors import CORSMiddleware

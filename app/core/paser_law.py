@@ -24,7 +24,7 @@ def parse_law_markdown(filepath):
         for match in matches: law_articles[match[0].strip()] = match[1].strip()
     return law_articles
 
-def find_law_article_by_arabic_id(article_id_arabic, law_file_path="D:/Grade3/SoftWare3/codes/iterate3_backend_core/app/core/中华人民共和国刑法.md"):
+def find_law_article_by_arabic_id(article_id_arabic, law_file_path="D:/Grade3/SoftWare3/codes/iterate3_backend_core/app/data/中华人民共和国刑法.md"):
     """
     根据阿拉伯数字的法条ID，自动加载并查找对应的法律条文内容。
 
