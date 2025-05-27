@@ -184,5 +184,22 @@ async def get_files(collection_name):
             if next_page is None:
                 break
             offset = next_page
+    elif collection_name=="law_templates":
+        while True:
+            scroll_result, next_page = qdrant.scroll(
+                collection_name=collection_name,
+                with_payload=True,
+                limit=256,  # 每页不宜太大
+                offset=offset
+            )
+            for point in scroll_result:
+                payload = point.payload
+                if 'filename' in payload and 'timestamp' in payload:
+                    fname = payload['filename']
+                    if fname not in file_entries or payload['timestamp'] < file_entries[fname]:
+                        file_entries[fname] = payload['timestamp']
+            if next_page is None:
+                break
+            offset = next_page
     sorted_files = sorted(file_entries.items(), key=lambda x: x[1], reverse=True)
     return [f[0] for f in sorted_files]
