@@ -1,7 +1,7 @@
 from fastapi import APIRouter,Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 from ..db import SessionLocal
-from app.core import CustomResponse
+from app.core.CustomResponse import CustomResponse
 from app.schemas import User
 from app.core import get_current_active_user
 from ..models import KonwledgeModel,KnowledgeDetailModel

@@ -16,53 +16,55 @@ from sentence_transformers import SentenceTransformer
 
 
 _embedding =  SentenceTransformer("shibing624/text2vec-base-chinese")
-qdrant = QdrantClient(host="localhost", port=6333)
-client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
-collections = qdrant.get_collections().collections
+# qdrant = QdrantClient(host="localhost", port=6333)
+# client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
+# collections = qdrant.get_collections().collections
 
 
 def get_k_info(question_text:str,k:int):
-    question_vector=_embedding.encode(question_text).tolist()
-    all_results=[]
-    for collection in collections:
-        collection_name=collection.name
-        result=qdrant.search(
-            collection_name=collection_name,
-            query_vector=question_vector,
-            limit=k,
-            with_payload=True,
-        )
-        for item in result:
-            all_results.append({
-                "collection":collection_name,
-                "id":item.id,
-                "score":item.score,
-                "payload":item.payload
-            })
-    top_k=heapq.nlargest(k,all_results,key=lambda x: x["score"])
+    return None
+    # question_vector=_embedding.encode(question_text).tolist()
+    # all_results=[]
+    # for collection in collections:
+    #     collection_name=collection.name
+    #     result=qdrant.search(
+    #         collection_name=collection_name,
+    #         query_vector=question_vector,
+    #         limit=k,
+    #         with_payload=True,
+    #     )
+    #     for item in result:
+    #         all_results.append({
+    #             "collection":collection_name,
+    #             "id":item.id,
+    #             "score":item.score,
+    #             "payload":item.payload
+    #         })
+    # top_k=heapq.nlargest(k,all_results,key=lambda x: x["score"])
     return top_k
 
 def get_rag_answer_stream(question_txt: str):
    
+    return None, None, None, None
     # return str,str,str,str
-    """
-    返回 prompt 字符串、【文档对应的名字】、以及大模型流式响应迭代器
     # """
+    # 返回 prompt 字符串、【文档对应的名字】、以及大模型流式响应迭代器
+    # # """
     
-    final_prompt = f"""{question_txt}"""
+    # final_prompt = f"""{question_txt}"""
 
 
-    response = client.chat.completions.create(
-        model="glm-4-flash",
-        messages=[
-            {"role": "system", "content": "请回答我的问题"},
-            {"role": "user", "content": final_prompt}
-        ],
-        stream=True
-    )
+    # response = client.chat.completions.create(
+    #     model="glm-4-flash",
+    #     messages=[
+    #         {"role": "system", "content": "请回答我的问题"},
+    #         {"role": "user", "content": final_prompt}
+    #     ],
+    #     stream=True
+    # )
 
-    # 返回的是最终 prompt、匹配到的文档名列表（子collection名）、和流式响应生成器
-    return final_prompt, None, response,None
+    # # 返回的是最终 prompt、匹配到的文档名列表（子collection名）、和流式响应生成器
+    # return final_prompt, None, response,None
 
 # # 测试运行：(backend) D:\Grade3\SoftWare3\codes\iterate3_backend_core>python -m app.core.rag
 # if __name__=="__main__":
@@ -139,27 +141,27 @@ def build_messages(system_prompt: str, qa_pairs: List[QAPairModel]) -> List[dict
 
 def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, current_user: User):
    
+    return None, None, None, None
+    # retrieval_infos = get_k_info(question_txt,5)
+    # print("chrunk:",retrieval_infos)
+    # formatted_chunk_list = transform_payload_to_chunk(retrieval_infos)
+    # retrieval_content = "\n".join([f"{i+1}. {p}" for i, p in enumerate(formatted_chunk_list)])
+    # qa_pairs = get_session(chat_id, db, current_user)
+    # system_prompt = "你是一个智能助手,请主要回答我的问题，如果我补充的内容与之无关就忽略这些内容，如果我的补充内容与之有关则结合补充信息进行回答"
+    # messages = build_messages(system_prompt, qa_pairs)
 
-    retrieval_infos = get_k_info(question_txt,5)
-    print("chrunk:",retrieval_infos)
-    formatted_chunk_list = transform_payload_to_chunk(retrieval_infos)
-    retrieval_content = "\n".join([f"{i+1}. {p}" for i, p in enumerate(formatted_chunk_list)])
-    qa_pairs = get_session(chat_id, db, current_user)
-    system_prompt = "你是一个智能助手,请主要回答我的问题，如果我补充的内容与之无关就忽略这些内容，如果我的补充内容与之有关则结合补充信息进行回答"
-    messages = build_messages(system_prompt, qa_pairs)
+    # final_prompt = f"""用户问题：{question_txt}\n补充内容：\n{retrieval_content}"""
 
-    final_prompt = f"""用户问题：{question_txt}\n补充内容：\n{retrieval_content}"""
+    # messages.append({"role": "user", "content": final_prompt})
 
-    messages.append({"role": "user", "content": final_prompt})
+    # response = client.chat.completions.create(
+    #     model="glm-4-flash",
+    #     messages=messages,
+    #     stream=True,
+    #     temperature=0,
+    # )
 
-    response = client.chat.completions.create(
-        model="glm-4-flash",
-        messages=messages,
-        stream=True,
-        temperature=0,
-    )
-
-    return final_prompt, None, response, retrieval_content
+    # return final_prompt, None, response, retrieval_content
 
 
 
