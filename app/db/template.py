@@ -20,7 +20,7 @@ def extract_text_from_docx(file_path):
     return '\n'.join([para.text for para in doc.paragraphs])
 
 def import_templates_to_db():
-    dir_path = "D:/Grade3/SoftWare3/codes/iterate3_backend_core/app/data/legal_document_template"
+    dir_path = "./app/data/legal_document_template"
 
     db: Session = next(get_db())  # 拿到数据库连接
 
@@ -45,4 +45,4 @@ def import_templates_to_db():
             insert_template(db, template)
             print(f"已成功插入模板：{filename}")
 
-import_templates_to_db()
+# import_templates_to_db()
