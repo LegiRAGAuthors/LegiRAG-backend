@@ -10,9 +10,9 @@ sys.path.append(root_dir)
 
 from contextlib import asynccontextmanager
 from typing import List
-from app.db import SessionLocal,Base,engine
+from app.db import SessionLocal,Base,engine,template
 from fastapi import FastAPI, Depends
-from app.api import user_router,chat_router,reminder_router,suggestReport_router,knowledge_router
+from app.api import user_router,chat_router,reminder_router,suggestReport_router,knowledge_router,upload_router
 from fastapi.middleware.cors import CORSMiddleware
 ####################################################
 
@@ -105,6 +105,7 @@ app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],  # 替换为你的前端地址
+    # allow_origins=["http://10.52.14.160:5173"],  # 调试使用
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],  # 包含 PATCH 和 DELETE
     allow_headers=["*"],
     allow_credentials=True,  # 如果需要 Cookie/Token
@@ -119,12 +120,14 @@ app.include_router(chat_router,prefix="/legalConsultation/chats",tags=["chats"])
 app.include_router(reminder_router, prefix="/reminder", tags=["reminder"])
 app.include_router(suggestReport_router, prefix="/suggestReport", tags=["suggestReport"])
 app.include_router(knowledge_router, prefix="/knowledge", tags=["knowledge"])
+app.include_router(upload_router,prefix="/upload",tags=["upload"])
 # app.include_router(rag_router,prefix="/rag",tags=["rag"])
 
 
 if __name__ == '__main__':
     import uvicorn
-    uvicorn.run(app,host="127.0.0.1",port=8000)
+    # uvicorn.run(app,host="127.0.0.1",port=8000)
+    uvicorn.run(app,host="10.54.11.157",port=8000)
 
 ##########################################################
 

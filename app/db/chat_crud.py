@@ -25,6 +25,9 @@ def get_response_stream(db: Session, prompt: str) -> str:
         stream=True
     )
     return response
+
+
+
     
 
     

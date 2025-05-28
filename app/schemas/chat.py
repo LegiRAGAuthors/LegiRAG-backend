@@ -20,7 +20,13 @@ class QAPairResponse(QAPairBase):
     class Config:
         from_attributes = True
 
-#id question answer createtime
+class GeneralQAPairResponse(QAPairBase):
+    reportid: int
+    reference: str
+    type:int #0表示是报告，1表示是聊天记录
+    create_at:str
+
+
 
 class GeneralResponse(BaseModel):
     id: int

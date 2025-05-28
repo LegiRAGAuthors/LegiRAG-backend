@@ -16,7 +16,13 @@ from app.core.Question import QuestionList
 from app.db.suggest_report_crud import get_report_content_by_id,text_to_pdf,generate_report_content,addReport
 from ..db import create_suggest_chat
 from app.models.SuggestQuestionModel import SuggestQuestionModel
-
+from app.models.SuggestQAPairModel import SuggestQAPairModel
+from app.schemas import QuestionOnly
+from app.core.rag import get_rag_answer_stream_v2
+import asyncio
+from app.models.QAPairModel import QAPairModel
+from ..db import create_qa
+from datetime import datetime
 
 router = APIRouter()
 
@@ -75,6 +81,105 @@ async def get_all_report_types(db: Session = Depends(SessionLocal), current_user
     return CustomResponse(
         code=200, message="success", data=data
     )
+# 点进看到某个类型的意见书的聊天记录的历史详情
+@router.get("/{typeid}/qa")
+async def get_suggest_qa_pairs(typeid: int, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
+    # 查询聊天记录是否存在且属于当前用户
+    
+    chat = db.query(SuggestChatModel).filter(SuggestChatModel.type_id == typeid, SuggestChatModel.user_id == current_user.id).first()
+
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat not found or does not belong to the current user")
+
+    # 获取该聊天记录中的所有问答对
+    results1 = db.query(
+        SuggestQAPairModel.question,
+        SuggestQAPairModel.answer,
+        SuggestQAPairModel.reference,
+        SuggestQAPairModel.created_at).filter(SuggestQAPairModel.chat_id == chat.id).all()
+    qa_pairs_part1=[
+        {
+            "question": result1.question,
+            "answer": result1.answer,
+            "reference": result1.reference,
+            "type": 1,  
+            "create_at": result1.created_at,
+            "reportid": None
+        }
+        for result1 in results1
+    ]
+    results2= db.query(
+        SuggestReportModel.reportid,
+        SuggestReportModel.createtime,
+        SuggestReportModel.name).filter(SuggestReportModel.user_id == current_user.id, SuggestReportModel.typeid == typeid).all()
+    qa_pairs_part2=[
+        {
+            "question": None,
+            "answer": result2.name,
+            "reference": None,
+            "type": 0,
+            "create_at": result2.createtime,
+        }
+        for result2 in results2
+    ]
+    all_qa_pairs = qa_pairs_part1 + qa_pairs_part2
+
+    # 按 create_time 排序
+    all_qa_pairs_sorted = sorted(all_qa_pairs, key=lambda x:x["create_at"])
+   
+    # return qa_pairs
+    return all_qa_pairs_sorted if all_qa_pairs_sorted else []
+#对话
+# 回答问题
+@router.post("/{typeid}/answer/stream")
+async def stream_rag_answer(
+    typeid: int,
+    body: QuestionOnly,
+    user: User = Depends(get_current_active_user),
+    db: Session = Depends(SessionLocal)
+):
+    question = body.question
+
+    # 查询当前聊天
+    chat =db.query(SuggestChatModel).filter(SuggestChatModel.user_id == user.id, SuggestChatModel.type_id == typeid).first()
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat not found or does not belong to the user")
+
+
+    # 获取 prompt + 参考文档 + 大模型响应流
+    # prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question)
+    prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream_v2(question,chat.id,db,user)
+
+    # 内部缓冲区，用于保存完整的答案文本
+    full_answer = ""
+
+    async def answer_streamer():
+        nonlocal full_answer
+        for chunk in response_stream:
+            
+            content = getattr(chunk.choices[0].delta, "content", "") if hasattr(chunk.choices[0], "delta") else ""
+            # content = chunk.choices[0].delta.get("content", "")
+            full_answer += content
+            yield content
+            await asyncio.sleep(0)  # 必须添加让出事件循环
+
+        # 保存 QA 对象到数据库
+        qa_pair = SuggestQAPairModel(
+            chat_id=chat.id,
+            question=question,
+            answer=full_answer,
+            reference=reference_contents,
+            created_at=datetime.now()
+        )
+        db.add(qa_pair)
+        db.commit()
+        db.refresh(qa_pair)
+
+        # 最后输出参考文档
+        yield full_answer+f"\n\n---\n### 参考内容：\n{reference_contents}"
+
+    return StreamingResponse(answer_streamer(), media_type="text/plain")
+
 
 #根据类型创建新的聊天
 @router.post("/{typeid}/new")
@@ -85,9 +190,30 @@ async def create_chat_by_type(
         type = db.query(ReportTypeModel).filter(ReportTypeModel.typeid == typeid).first()
         if not type:
             raise HTTPException(status_code=404, detail="type not found")
+        #假如该用户已经有该类型的聊天就创建新的聊天，没有就不创建
+        chat = db.query(SuggestChatModel).filter(SuggestChatModel.user_id == current_user.id, SuggestChatModel.type_id == typeid).first()
+        if  not chat:
+            #创建新的聊天
+            db_chat=SuggestChatModel(
+                user_id=current_user.id,
+                type_id=typeid,
+                created_at=datetime.now()
+            )
+            chat = create_suggest_chat(db,db_chat)
+        
+        #历史记录中增加welcome语句
+        welcome_message = f"欢迎使用{type.description}的智能助手，请问有什么可以帮助你的吗？"
+        qa_pair = SuggestQAPairModel(
+            chat_id=chat.id,
+            question="",
+            answer=welcome_message,
+            reference="",
+            created_at=datetime.now()
+        )
+        db.add(qa_pair)
+        db.commit()
+        db.refresh(qa_pair)
 
-        new_chat = SuggestChatModel(user_id=current_user.id)
-        db_chat = create_suggest_chat(db,new_chat)
 
         #处理问题，问题是哪些，先存到数据库中
         questions = db.query(SuggestQuestionModel).filter(SuggestQuestionModel.typeid == typeid).all()
@@ -113,9 +239,9 @@ async def create_chat_by_type(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
 #提交问卷并生成report
-@router.post("/{chatid}/reportCreate")
+@router.post("/{typeid}/reportCreate")#reportid
 async def create_report(
-    chatid: int,question:QuestionList, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)
+    typeid: int,question:QuestionList, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)
 ):
     try:
         #处理question为prompt
@@ -125,7 +251,7 @@ async def create_report(
         prompt = f"请根据以下问题和回答生成一份报告:\n{prompt}"
         content=generate_report_content(prompt)
 
-        addReport(db,content,current_user.id)
+        addReport(db,content,current_user.id,typeid)
 
     except HTTPException as he:
         raise he

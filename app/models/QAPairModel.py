@@ -15,7 +15,7 @@ class QAPairModel(Base):
     question = Column(Text, nullable=False)
     answer = Column(Text, nullable=False)
     reference=Column(Text,nullable=True)
-
+    
     chat = relationship("ChatModel", back_populates="qa_pairs")
 
     __table_args__ = (

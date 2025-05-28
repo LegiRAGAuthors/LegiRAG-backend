@@ -7,4 +7,5 @@ from .SuggestChatModel import SuggestChatModel
 from .KonwledgeModel import KonwledgeModel
 from .KnowledgeDetailModel import KnowledgeDetailModel
 from .SuggestQuestionModel import SuggestQuestionModel
-__all__ = ["UserModel","ChatModel","QAPairModel","ReminderTaskModel","SuggestReportModel","SuggestChatModel","KonwledgeModel","KnowledgeDetailModel","SuggestQuestionModel"]
+from .SuggestQAPairModel import SuggestQAPairModel
+__all__ = ["UserModel","ChatModel","QAPairModel","ReminderTaskModel","SuggestReportModel","SuggestChatModel","KonwledgeModel","KnowledgeDetailModel","SuggestQuestionModel","SuggestQAPairModel"]
