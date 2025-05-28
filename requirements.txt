@@ -32,6 +32,6 @@ python-docx
 chardet
 sentence-transformers
 # 环境不行 可以运行pip install --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
-
+cohere
 
 
