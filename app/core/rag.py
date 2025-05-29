@@ -13,7 +13,7 @@ import numpy as np
 import heapq
 from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
-from .rerank import reranker_cohere, reranker_bge
+from .rerank import reranker_cohere
 
 _embedding = SentenceTransformer("shibing624/text2vec-base-chinese")
 qdrant = QdrantClient(host="localhost", port=6333)
@@ -197,7 +197,7 @@ def get_rag_answer_stream_v4(question_txt: str, chat_id: int, db: Session, curre
 
     # 优化点3 —— 应对参考资料无效导致的回答混淆
     system_prompt = """你是一名智能问答助手，任务是基于提供的资料准确回答问题。
-    请不要添加任何没有依据的信息。保持客观、中立、简洁。"""
+    保持客观、中立。"""
     messages = build_messages(system_prompt, qa_pairs)
     final_prompt = f"""
     ## 用户提问：

@@ -19,6 +19,7 @@ from app.models.SuggestQuestionModel import SuggestQuestionModel
 from app.models.SuggestQAPairModel import SuggestQAPairModel
 from app.schemas import QuestionOnly
 from app.core.rag import get_rag_answer_stream_v2
+from app.core.suggestReport import build_prompt,refactor_llm_answer
 import asyncio
 from app.models.QAPairModel import QAPairModel
 from ..db import create_qa
@@ -239,18 +240,38 @@ async def create_chat_by_type(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
 #提交问卷并生成report
+# @router.post("/{typeid}/reportCreate")#reportid
+# async def create_report(
+#     typeid: int,question:QuestionList, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)
+# ):
+#     try:
+#         #处理question为prompt
+#         prompt = ""
+#         for item in question.items:
+#             prompt += f"问题: {item.question}\n回答: {item.answer}\n"
+#         prompt = f"请根据以下问题和回答生成一份报告:\n{prompt}"
+#         content=generate_report_content(prompt)
+#
+#         addReport(db,content,current_user.id,typeid)
+#
+#     except HTTPException as he:
+#         raise he
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
+#     return CustomResponse(
+#         code=201, message="成功生成", data={"content": content}
+#     )
+
+# update：更新生成报告
 @router.post("/{typeid}/reportCreate")#reportid
 async def create_report(
     typeid: int,question:QuestionList, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)
 ):
     try:
         #处理question为prompt
-        prompt = ""
-        for item in question.items:
-            prompt += f"问题: {item.question}\n回答: {item.answer}\n"
-        prompt = f"请根据以下问题和回答生成一份报告:\n{prompt}"
+        prompt = build_prompt(typeid,question)
         content=generate_report_content(prompt)
-
+        content = refactor_llm_answer(typeid,content,question)
         addReport(db,content,current_user.id,typeid)
 
     except HTTPException as he:
@@ -258,5 +279,5 @@ async def create_report(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
     return CustomResponse(
-        code=201, message="成功生成", data={"content": content} 
+        code=201, message="成功生成", data={"content": content}
     )
