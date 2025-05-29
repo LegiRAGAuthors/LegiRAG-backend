@@ -16,16 +16,17 @@ from sentence_transformers import SentenceTransformer
 from .rerank import reranker_cohere
 
 _embedding = SentenceTransformer("shibing624/text2vec-base-chinese")
-qdrant = QdrantClient(host="localhost", port=6333)
+qdrant = QdrantClient(host="10.54.11.157", port=6333)
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
-collections = qdrant.get_collections().collections
+# collections = qdrant.get_collections().collections
+collection_names=['law_articles','law_cases','law_knowledge']
 
 
 def get_k_info(question_text: str, k: int):
     question_vector = _embedding.encode(question_text).tolist()
     all_results = []
-    for collection in collections:
-        collection_name = collection.name
+    for collection_name in collection_names:
+        # collection_name = collection.name
         result = qdrant.search(
             collection_name=collection_name,
             query_vector=question_vector,
@@ -156,18 +157,16 @@ def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, curre
     system_prompt = "你是一个智能助手,请主要回答我的问题，如果我补充的内容与之无关就忽略这些内容，如果我的补充内容与之有关则结合补充信息进行回答"
     messages = build_messages(system_prompt, qa_pairs)
 
-    final_prompt = f"""用户问题：{question_txt}\n补充内容：\n{retrieval_content}"""
+    # messages.append({"role": "user", "content": final_prompt})
 
-    messages.append({"role": "user", "content": final_prompt})
+    # response = client.chat.completions.create(
+    #     model="glm-4-flash",
+    #     messages=messages,
+    #     stream=True,
+    #     temperature=0,
+    # )
 
-    response = client.chat.completions.create(
-        model="glm-4-flash",
-        messages=messages,
-        stream=True,
-        temperature=0,
-    )
-
-    return final_prompt, None, response, retrieval_content
+    # return final_prompt, None, response, retrieval_content
 
 
 def get_rag_answer_stream_v4(question_txt: str, chat_id: int, db: Session, current_user: User):

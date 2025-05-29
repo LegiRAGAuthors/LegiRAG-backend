@@ -14,6 +14,7 @@ from app.db import SessionLocal,Base,engine,template
 from fastapi import FastAPI, Depends
 from app.api import user_router,chat_router,reminder_router,suggestReport_router,knowledge_router,upload_router
 from fastapi.middleware.cors import CORSMiddleware
+from app.db.template import import_templates_to_db
 ####################################################
 
 
@@ -90,6 +91,7 @@ from fastapi.middleware.cors import CORSMiddleware
 async def lifespan(app: FastAPI):
     print("启动前执行")
     Base.metadata.create_all(bind=engine)
+    import_templates_to_db()
     
     # init_db_question_data()
     # init_db_suggest_type_data()
@@ -126,8 +128,8 @@ app.include_router(upload_router,prefix="/upload",tags=["upload"])
 
 if __name__ == '__main__':
     import uvicorn
-    # uvicorn.run(app,host="127.0.0.1",port=8000)
-    uvicorn.run(app,host="10.54.11.157",port=8000)
+    uvicorn.run(app,host="127.0.0.1",port=8000)
+    #uvicorn.run(app,host="10.54.11.157",port=8000)
 
 ##########################################################
 

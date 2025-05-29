@@ -45,4 +45,4 @@ def import_templates_to_db():
             insert_template(db, template)
             print(f"已成功插入模板：{filename}")
 
-import_templates_to_db()
+# import_templates_to_db()

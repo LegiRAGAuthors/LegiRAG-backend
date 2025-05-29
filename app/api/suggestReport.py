@@ -18,8 +18,10 @@ from ..db import create_suggest_chat
 from app.models.SuggestQuestionModel import SuggestQuestionModel
 from app.models.SuggestQAPairModel import SuggestQAPairModel
 from app.schemas import QuestionOnly
-from app.core.rag import get_rag_answer_stream_v2
+
 from app.core.suggestReport import build_prompt,refactor_llm_answer
+from app.core.rag import get_rag_answer_stream
+
 import asyncio
 from app.models.QAPairModel import QAPairModel
 from ..db import create_qa
@@ -149,7 +151,7 @@ async def stream_rag_answer(
 
     # 获取 prompt + 参考文档 + 大模型响应流
     # prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question)
-    prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream_v2(question,chat.id,db,user)
+    prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream(question,chat.id,db,user)
 
     # 内部缓冲区，用于保存完整的答案文本
     full_answer = ""

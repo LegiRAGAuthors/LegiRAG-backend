@@ -1,4 +1,4 @@
---index-url https://pypi.tuna.tsinghua.edu.cn/simple "fastapi[standard]"
+#--index-url https://pypi.tuna.tsinghua.edu.cn/simple "fastapi[standard]"
 sqlalchemy
 pymysql
 mysql-connector-python
@@ -11,7 +11,7 @@ python-multipart
 bcrypt
 ########
 modelscope==1.11.0
-datasets==2.14.6  # 必须锁定这个版本
+datasets==2.14.6  # This version must be locked
 torch==1.13.1
 addict==2.4.0
 simplejson==3.19.1
@@ -22,7 +22,7 @@ numpy==1.23.0
 zhipuai
 qdrant-client
 
-############################# 如果test运行不成功的话，尝试pip
+############################# If test fails, try installing via pip manually
 # onnxruntime==1.16.3
 # pytest 
 # pytest-asyncio 
@@ -31,7 +31,5 @@ fpdf
 python-docx
 chardet
 sentence-transformers
-# 环境不行 可以运行pip install --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+# If environment issues occur, try: pip install --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
 cohere
-
-

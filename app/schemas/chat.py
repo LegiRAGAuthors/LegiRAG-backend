@@ -28,6 +28,16 @@ class GeneralQAPairResponse(QAPairBase):
 
 
 
+class GeneralResponse(BaseModel):
+    id: int
+    question:str
+    answer:str
+    createtime:str
+    type:int
+    #1:report
+    #2:qa
+    #3:welcome
+    
 class ChatResponse(ChatBase):
     id: int
     qa_pairs: List[QAPairResponse]
