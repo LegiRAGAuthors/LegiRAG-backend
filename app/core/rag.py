@@ -18,14 +18,15 @@ from .rerank import reranker_cohere, reranker_bge
 _embedding = SentenceTransformer("shibing624/text2vec-base-chinese")
 qdrant = QdrantClient(host="10.54.11.157", port=6333)
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
-collections = qdrant.get_collections().collections
+# collections = qdrant.get_collections().collections
+collection_names=['law_articles','law_cases','law_knowledge']
 
 
 def get_k_info(question_text: str, k: int):
     question_vector = _embedding.encode(question_text).tolist()
     all_results = []
-    for collection in collections:
-        collection_name = collection.name
+    for collection_name in collection_names:
+        # collection_name = collection.name
         result = qdrant.search(
             collection_name=collection_name,
             query_vector=question_vector,
