@@ -10,7 +10,7 @@ from qdrant_client.models import PointStruct, VectorParams, Distance
 from .paser_law import find_law_article_by_arabic_id
 
 model =  SentenceTransformer("shibing624/text2vec-base-chinese")
-qdrant = QdrantClient(host="localhost", port=6333)
+qdrant = QdrantClient(host="10.54.11.157", port=6333)
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
 
 # 将word转换为makedown

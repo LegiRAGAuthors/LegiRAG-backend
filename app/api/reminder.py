@@ -151,9 +151,10 @@ async def reminder_stream_rag_answer(
                 question=question,
                 answer=full_answer,
                 reference=reference_contents,
-                create_at=datetime.now()
+                created_at=datetime.now()
             )
             create_reminder_qa(db, qa_pair)
+            print("保存QA成功")
         except Exception as e:
            print("保存QA失败：", e)
 
