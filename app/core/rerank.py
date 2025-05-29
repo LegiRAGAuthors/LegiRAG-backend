@@ -54,4 +54,4 @@ class BGEReranker(BaseReranker):
 
 COHERE_API_KEY = "R9YObIm9cAkVUbG2lezZFsR1sSJOMDTIcMMl2taH"
 reranker_cohere = CohereReranker(COHERE_API_KEY)
-reranker_bge = BGEReranker()
+# reranker_bge = BGEReranker()
