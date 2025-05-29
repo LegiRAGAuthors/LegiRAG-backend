@@ -264,7 +264,7 @@ def get_rag_answer_stream_v3(question_txt: str, chat_id: int, db: Session, curre
     return final_prompt, None, response, retrieval_content
 
 
-def get_rag_answer_stream(question_txt: str):
+def get_rag_answer_stream(question_txt: str, chat_id: int, db: Session, current_user: User):
     # return str,str,str,str
     """
     返回 prompt 字符串、【文档对应的名字】、以及大模型流式响应迭代器
@@ -278,7 +278,8 @@ def get_rag_answer_stream(question_txt: str):
             {"role": "system", "content": "请回答我的问题"},
             {"role": "user", "content": final_prompt}
         ],
-        stream=True
+        stream=True,
+        temperature=0,
     )
 
     # 返回的是最终 prompt、匹配到的文档名列表（子collection名）、和流式响应生成器
