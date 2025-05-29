@@ -18,7 +18,7 @@ from .rerank import reranker_cohere
 _embedding = SentenceTransformer("shibing624/text2vec-base-chinese")
 qdrant = QdrantClient(host="10.54.11.157", port=6333)
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
-# collections = qdrant.get_collections().collections
+collections = qdrant.get_collections().collections
 collection_names=['law_articles','law_cases','law_knowledge']
 
 
@@ -157,16 +157,17 @@ def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, curre
     system_prompt = "你是一个智能助手,请主要回答我的问题，如果我补充的内容与之无关就忽略这些内容，如果我的补充内容与之有关则结合补充信息进行回答"
     messages = build_messages(system_prompt, qa_pairs)
 
-    # messages.append({"role": "user", "content": final_prompt})
+    final_prompt = f"""用户问题：{question_txt}\n补充内容：\n{retrieval_content}"""
+    messages.append({"role": "user", "content": final_prompt})
 
-    # response = client.chat.completions.create(
-    #     model="glm-4-flash",
-    #     messages=messages,
-    #     stream=True,
-    #     temperature=0,
-    # )
+    response = client.chat.completions.create(
+        model="glm-4-flash",
+        messages=messages,
+        stream=True,
+        temperature=0,
+    )
 
-    # return final_prompt, None, response, retrieval_content
+    return final_prompt, None, response, retrieval_content
 
 
 def get_rag_answer_stream_v4(question_txt: str, chat_id: int, db: Session, current_user: User):
@@ -188,28 +189,32 @@ def get_rag_answer_stream_v4(question_txt: str, chat_id: int, db: Session, curre
 
     formatted_chunk_list = transform_payload_to_chunk(filter_retrieval_infos)
     # 重排序
-    print("before rerank: ",formatted_chunk_list)
     rerank_chunk_list = reranker_cohere.rerank(question_txt, formatted_chunk_list, 5)
     print("chunk size : ", len(rerank_chunk_list))
     retrieval_content = "\n".join([f"{i + 1}. {p}" for i, p in enumerate(rerank_chunk_list)])
     # print(retrieval_content)
 
     # 优化点3 —— 应对参考资料无效导致的回答混淆
-    system_prompt = """你是一名智能问答助手，任务是基于提供的资料准确回答问题。
-    保持客观、中立。"""
+    system_prompt = """
+    你是一名法律智能问答助手，任务是基于提供的资料和问题，生成内容准确、逻辑清晰、语言中立的回答。
+    请保持客观、不偏不倚，不虚构未知信息。
+    """
+
     messages = build_messages(system_prompt, qa_pairs)
+
     final_prompt = f"""
     ## 用户提问：
     {question_txt}
 
-    ## 请参考以下资料作答（如无关请忽略）：
+    ## 请参考以下资料进行回答（如无关请忽略）：
     {retrieval_content}
 
     ## 回答要求：
-    - 优先使用资料内容作答；
-    - 如果资料不足，可补充你已有知识；
-    - 禁止虚构不存在的内容；
+    - 优先引用资料中的内容进行回答；
+    - 如资料不足，可在保证准确的前提下补充你已知的通识知识；
+    - 严禁编造资料中未提及的内容或你不知道的内容；
     """
+
     messages.append({"role": "user", "content": final_prompt})
 
     response = client.chat.completions.create(
@@ -251,7 +256,7 @@ def get_rag_answer_stream_v3(question_txt: str, chat_id: int, db: Session, curre
     【补充信息】：
     {retrieval_content}
 
-    请结合以上资料进行回答，如果资料中无相关信息，也可以根据你已有的知识判断,如果你们有相关知识，请不要凭空构造。"""
+    请结合以上资料进行回答，如果资料中无相关信息，也可以根据你已有的知识判断,如果你没有相关知识，请不要凭空构造。"""
 
     messages.append({"role": "user", "content": final_prompt})
 
