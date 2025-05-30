@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from ..models.ReminderQAPairModel import ReminderQAPairModel
 from ..models.ReminderTaskModel import ReminderTaskModel
 from ..db import create_reminder_qa
-from app.core.rag import get_rag_answer_stream
+from app.core.rag import get_rag_answer_stream,get_rag_answer_stream_v4
 from fastapi.responses import StreamingResponse
 from app.core.reminder_generate import get_reminder_task
 from app.core.CustomResponse import CustomResponse
@@ -122,6 +122,7 @@ async def reminder_stream_rag_answer(
     # 查询当前聊天
     chat = db.query(ReminderChatModel).filter(ReminderChatModel.id == chat_id, ReminderChatModel.user_id == user.id).first()
     if not chat:
+        print("Chat not found or does not belong to the user")
         raise HTTPException(status_code=404, detail="Chat not found or does not belong to the user")
 
     if len(chat.reminder_qa_pairs) == 0:
@@ -129,7 +130,8 @@ async def reminder_stream_rag_answer(
         db.commit()
 
     # 获取 prompt + 参考文档 + 大模型响应流
-    prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream(question)
+    # 待修改为rag
+    prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question,chat_id,db,user)
 
     # 内部缓冲区，用于保存完整的答案文本
     full_answer = ""
@@ -159,7 +161,7 @@ async def reminder_stream_rag_answer(
            print("保存QA失败：", e)
 
         # 最后输出参考文档
-        yield full_answer+f"\n\n---\n### 参考内容：\n {reference_contents}"
+        # yield full_answer+f"\n\n---\n### 参考内容：\n {reference_contents}"
 
     return StreamingResponse(answer_streamer(), media_type="text/plain")
 

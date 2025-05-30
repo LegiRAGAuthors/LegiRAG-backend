@@ -15,10 +15,10 @@ from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
 from .rerank import reranker_cohere
 
-_embedding = SentenceTransformer("shibing624/text2vec-base-chinese")
-qdrant = QdrantClient(host="10.54.11.157", port=6333)
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
+qdrant = QdrantClient(host="10.54.11.157", port=6333)
 collections = qdrant.get_collections().collections
+_embedding = SentenceTransformer("shibing624/text2vec-base-chinese")
 collection_names=['law_articles','law_cases','law_knowledge']
 
 

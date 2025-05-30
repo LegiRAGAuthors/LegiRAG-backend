@@ -152,6 +152,7 @@ async def stream_rag_answer(
     # 获取 prompt + 参考文档 + 大模型响应流
     # prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question)
     
+    #替换
     prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream(question,chat.id,db,user)
     
     # 内部缓冲区，用于保存完整的答案文本
@@ -181,7 +182,7 @@ async def stream_rag_answer(
         print("here")
 
         # 最后输出参考文档
-        yield full_answer+f"\n\n---\n### 参考内容：\n{reference_contents}"
+        # yield full_answer+f"\n\n---\n### 参考内容：\n{reference_contents}"
 
     return StreamingResponse(answer_streamer(), media_type="text/plain")
 

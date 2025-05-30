@@ -106,12 +106,13 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # 替换为你的前端地址
-    # allow_origins=["http://10.52.14.160:5173"],  # 调试使用
+    #allow_origins=["*"],  # 替换为你的前端地址
+    allow_origins=["http://localhost:5173","http://localhost:5174"],  # 调试使用
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],  # 包含 PATCH 和 DELETE
     allow_headers=["*"],
     allow_credentials=True,  # 如果需要 Cookie/Token
 )
+
 
 @app.get("/")
 async def root():
@@ -128,7 +129,7 @@ app.include_router(upload_router,prefix="/upload",tags=["upload"])
 
 if __name__ == '__main__':
     import uvicorn
-    uvicorn.run(app,host="127.0.0.1",port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000)
     #uvicorn.run(app,host="10.54.11.157",port=8000)
 
 ##########################################################
