@@ -7,7 +7,6 @@ from fastapi.responses import JSONResponse
 from docx import Document
 import os
 import shutil
-from qdrant_client.http.models import PointId
 from pydantic import BaseModel
 from ..core.show_dir import docx_to_markdown,split_markdown,parse_case,split_markdown_by_title,extract_text_from_docx
 from qdrant_client import QdrantClient
@@ -28,10 +27,10 @@ UPLOAD_DIR = "temp"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 @router.get("/get_data")
-async def get_data(collection_name:str,id:str):
+async def get_data(collection_name:str,id):
     result = qdrant.retrieve(
     collection_name=collection_name,
-    ids=[PointId(str=id)],  # 或 PointId(num=your_id) 如果是数字 ID
+    ids=[id],  # 或 PointId(num=your_id) 如果是数字 ID
     with_payload=True,            # 获取附带 payload
     with_vectors=True             # 获取向量数据
 )
