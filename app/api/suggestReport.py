@@ -122,6 +122,7 @@ async def get_suggest_qa_pairs(typeid: int, db: Session = Depends(SessionLocal),
             "reference": None,
             "type": 0,
             "create_at": result2.createtime,
+            "reportid": result2.reportid
         }
         for result2 in results2
     ]
