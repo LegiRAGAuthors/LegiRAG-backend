@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from docx import Document
 import os
 import shutil
-
+from qdrant_client.http.models import PointId
 from pydantic import BaseModel
 from ..core.show_dir import docx_to_markdown,split_markdown,parse_case,split_markdown_by_title,extract_text_from_docx
 from qdrant_client import QdrantClient
@@ -20,12 +20,22 @@ from ..models.TemplateModel import TemplateModel
 from ..db.session import get_db  # 你需要有一个创建 db session 的方法
 
 model =  SentenceTransformer("shibing624/text2vec-base-chinese")
-qdrant = QdrantClient(host="10.54.11.157", port=6333)
+qdrant = QdrantClient(host="10.54.11.157", port=6333,timeout=30.0)
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
 
 router = APIRouter()
 UPLOAD_DIR = "temp"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+@router.get("/get_data")
+async def get_data(collection_name:str,id:str):
+    result = qdrant.retrieve(
+    collection_name=collection_name,
+    ids=[PointId(str=id)],  # 或 PointId(num=your_id) 如果是数字 ID
+    with_payload=True,            # 获取附带 payload
+    with_vectors=True             # 获取向量数据
+)
+    return result.dict
 
 
 @router.post("/upload_articles/")
