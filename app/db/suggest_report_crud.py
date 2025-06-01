@@ -76,11 +76,11 @@ def generate_report_content(prompt:str) -> str:
     report=response.choices[0].message.content
     return report
 
-def addReport(db: Session, content:str,user_id:int,typeid:int) -> SuggestReportModel:
+def addReport(db: Session, content:str,user_id:int,typeid:int,name_s:str) -> SuggestReportModel:
     now = datetime.now()
     formatted_time = now.strftime("%Y-%m-%dT%H:%M:%S")
     report = SuggestReportModel(
-        name="报告"+formatted_time,
+        name=name_s+"法律意见书报告"+formatted_time,
         content=content,
         user_id=user_id,
         createtime=datetime.now(),

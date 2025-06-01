@@ -33,3 +33,5 @@ chardet
 sentence-transformers
 # If environment issues occur, try: pip install --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
 cohere
+markdown
+pdfkit
