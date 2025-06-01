@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from app.models import ReminderChatModel
 from fpdf import FPDF
 from zhipuai import ZhipuAI
+from markdown import markdown
+import pdfkit
 
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
 
@@ -31,14 +33,38 @@ def create_suggest_chat(db: Session, db_chat: SuggestChatModel) -> SuggestChatMo
     return db_chat
 
 def text_to_pdf(text: str) -> bytes:
-    pdf = FPDF()
-    pdf.add_page()
-    pdf.add_font('SimHei', '', 'app/fonts/SimHei.ttf', uni=True)
-    pdf.set_font('SimHei', size=12)
-    for line in text.split('\n'):
-        pdf.cell(200, 10, txt=line, ln=1)
-    pdf_str = pdf.output(dest='S').encode('latin1')
-    return pdf_str
+    # pdf = FPDF()
+    # pdf.add_page()
+    # pdf.add_font('SimHei', '', 'app/fonts/SimHei.ttf', uni=True)
+    # pdf.set_font('SimHei', size=12)
+    # for line in text.split('\n'):
+    #     pdf.cell(200, 10, txt=line, ln=1)
+    # pdf_str = pdf.output(dest='S').encode('latin1')
+
+    # return pdf_str
+    html_body = markdown(text)
+
+    html_template = f"""
+    <!DOCTYPE html>
+    <html lang="zh-CN">
+    <head>
+        <meta charset="utf-8">
+        <style>
+            body {{
+                font-family: "Microsoft YaHei", "SimHei", "Arial", sans-serif;
+                font-size: 14px;
+                line-height: 1.6;
+            }}
+        </style>
+    </head>
+    <body>
+        {html_body}
+    </body>
+    </html>
+    """
+
+    pdf_bytes = pdfkit.from_string(html_template, False)
+    return pdf_bytes
 
 def generate_report_content(prompt:str) -> str:
     response = client.chat.completions.create(
