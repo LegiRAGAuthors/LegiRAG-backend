@@ -4,7 +4,7 @@ from sqlalchemy import Column, Integer, Text , ForeignKey, String
 class SuggestQuestionModel(Base):
     __tablename__ = "suggest_question"
 
-    id= Column(Integer, primary_key=True, index=True)
+    id= Column(Integer, primary_key=True, index=True,autoincrement=True)
     questionid= Column(Integer, nullable=False)
     typeid= Column(Integer, ForeignKey("suggest_report_type.typeid"), nullable=False)
     question= Column(Text, nullable=False)

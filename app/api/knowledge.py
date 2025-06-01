@@ -46,20 +46,20 @@ async def get_qa_pairs(typeid: int, db: Session = Depends(SessionLocal), current
     )
 
 #在知识库中新增内容
-# @router.post( "/{typeid}/new")
-# async def upload_knowledge(
-#     file: UploadFile = File(...),  db:  AsyncSession = Depends(SessionLocal),  current_user: User = Depends(get_current_active_user)
-# ):
-#     try:
-#         content = await file.read()
-#         # result = await create_prompt_dataset(
-#         #     db, content, file.filename, name, description, current_user.id
-#         # )
-#         return CustomResponse(code=200, message="dataset created", data=result)
-#     except ValueError as e:
-#         raise HTTPException(status_code=400, detail=str(e))
-#     except Exception as e:
-#         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
+@router.post( "/{typeid}/new")
+async def upload_knowledge(
+    file: UploadFile = File(...),  db:  AsyncSession = Depends(SessionLocal),  current_user: User = Depends(get_current_active_user)
+):
+    try:
+        content = await file.read()
+        # result = await create_prompt_dataset(
+        #     db, content, file.filename, name, description, current_user.id
+        # )
+        return CustomResponse(code=200, message="dataset created", data=result)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
 
 
 

@@ -318,3 +318,13 @@ async def update_one_task(reminderid: int,update:ReminderUpdate,db: Session = De
         "message":"编辑成功"
     }
  
+#获得所有待办的数目
+@router.get("/numReminder")
+async def get_tasks(db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)):
+    """
+    获取当前认证用户的所有待完成任务
+    """
+    num=db.query(func.count(func.distinct(ReminderTaskModel.reminderid))).filter(ReminderTaskModel.user_id== current_user.id).scalar()
+    return CustomResponse(
+        code=200, message="成功获取", data={"num": num}
+    )

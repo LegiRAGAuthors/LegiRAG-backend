@@ -122,6 +122,7 @@ async def get_suggest_qa_pairs(typeid: int, db: Session = Depends(SessionLocal),
             "reference": None,
             "type": 0,
             "create_at": result2.createtime,
+            "reportid": result2.reportid
         }
         for result2 in results2
     ]
@@ -208,7 +209,7 @@ async def create_chat_by_type(
             chat = create_suggest_chat(db,db_chat)
         
         #历史记录中增加welcome语句
-        welcome_message = f"欢迎使用{type.description}的智能助手，请问有什么可以帮助你的吗？"
+        welcome_message = f"欢迎使用法律意见书，请在右侧按如实填写您的情况，问题描述越准确，法律意见越全面越精确。咨询过程中我们将严格保障您的隐私安全，涉及到姓名、身份证号等个人信息时，您可以使用化名等代替。"
         qa_pair = SuggestQAPairModel(
             chat_id=chat.id,
             question="",
@@ -273,11 +274,14 @@ async def create_report(
     typeid: int,question:QuestionList, db: Session = Depends(SessionLocal), current_user: User = Depends(get_current_active_user)
 ):
     try:
+        targettype = db.query(ReportTypeModel).filter(ReportTypeModel.typeid == typeid).first()
+        if not targettype:
+            raise HTTPException(status_code=404, detail="type not found")
         #处理question为prompt
         prompt = build_prompt(typeid,question)
         content=generate_report_content(prompt)
         content = refactor_llm_answer(typeid,content,question)
-        addReport(db,content,current_user.id,typeid)
+        addReport(db,content,current_user.id,typeid,targettype.description)
 
     except HTTPException as he:
         raise he
