@@ -34,7 +34,7 @@ async def get_data(collection_name:str,id):
     with_payload=True,            # 获取附带 payload
     with_vectors=True             # 获取向量数据
 )
-    return result.dict
+    return result
 
 
 @router.post("/upload_articles/")
