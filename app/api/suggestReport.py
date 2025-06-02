@@ -53,7 +53,6 @@ async def download_report(
 ): 
     filename= f"report_{reportid}.pdf"
     try:
-        
         content= get_report_content_by_id(db, reportid,current_user.id)
         pdf_bytes = text_to_pdf(content)
         output = BytesIO(pdf_bytes)
