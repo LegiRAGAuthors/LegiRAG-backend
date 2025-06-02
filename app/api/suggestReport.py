@@ -279,8 +279,8 @@ async def create_report(
             raise HTTPException(status_code=404, detail="type not found")
         #处理question为prompt
         prompt = build_prompt(typeid,question)
-        content=generate_report_content(prompt)
-        content = refactor_llm_answer(typeid,content,question)
+        content = generate_report_content(prompt)
+        content,cases = refactor_llm_answer(typeid,content,question,db)
         addReport(db,content,current_user.id,typeid,targettype.description)
 
     except HTTPException as he:
@@ -288,5 +288,5 @@ async def create_report(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
     return CustomResponse(
-        code=201, message="成功生成", data={"content": content}
+        code=201, message="成功生成", data={"content": content,"cases":cases}
     )

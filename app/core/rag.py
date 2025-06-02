@@ -75,7 +75,7 @@ def rewrite_query_with_history(qa_pairs: List[QAPairModel], current_question: st
 请你根据上下文，将这个问题改写为一个语义完整、适合用来检索法律资料的问题："""
 
     response = client.chat.completions.create(
-        model="glm-4-flash",
+        model="glm-4-plus",
         messages=[{"role": "user", "content": prompt}],
         temperature=0,
     )
@@ -161,7 +161,7 @@ def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, curre
     messages.append({"role": "user", "content": final_prompt})
 
     response = client.chat.completions.create(
-        model="glm-4-flash",
+        model="glm-4-plus",
         messages=messages,
         stream=True,
         temperature=0,
@@ -218,7 +218,7 @@ def get_rag_answer_stream_v5(question_txt: str, chat_id: int, db: Session, curre
     messages.append({"role": "user", "content": final_prompt})
 
     response = client.chat.completions.create(
-        model="glm-4-flash",
+        model="glm-4-plus",
         messages=messages,
         stream=True,
         temperature=0,
@@ -274,7 +274,7 @@ def get_rag_answer_stream_v4(question_txt: str, chat_id: int, db: Session, curre
     messages.append({"role": "user", "content": final_prompt})
 
     response = client.chat.completions.create(
-        model="glm-4-flash",
+        model="glm-4-plus",
         messages=messages,
         stream=True,
         temperature=0,
@@ -317,7 +317,7 @@ def get_rag_answer_stream_v3(question_txt: str, chat_id: int, db: Session, curre
     messages.append({"role": "user", "content": final_prompt})
 
     response = client.chat.completions.create(
-        model="glm-4-flash",
+        model="glm-4-plus",
         messages=messages,
         stream=True,
         temperature=0,
@@ -335,7 +335,7 @@ def get_rag_answer_stream(question_txt: str, chat_id: int, db: Session, current_
     final_prompt = f"""{question_txt}"""
 
     response = client.chat.completions.create(
-        model="glm-4-flash",
+        model="glm-4-plus",
         messages=[
             {"role": "system", "content": "请回答我的问题"},
             {"role": "user", "content": final_prompt}

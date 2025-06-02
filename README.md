@@ -30,7 +30,7 @@
 
 ###### **安装步骤**
 
-1. 获得免费的API key： [https://bigmodel.cn/dev/activities/free/glm-4-flash](https://bigmodel.cn/dev/activities/free/glm-4-flash)
+1. 获得免费的API key： [https://bigmodel.cn/dev/activities/free/glm-4-plus](https://bigmodel.cn/dev/activities/free/glm-4-plus)
 
 2. 下载仓库
 

@@ -1,9 +1,11 @@
-from fastapi import HTTPException
+from fastapi import HTTPException, Depends
+from sqlalchemy.orm import Session
 
 from .Question import QuestionList
 from .rag import _embedding,client,qdrant,collections
+from ..db.suggest_report_crud import get_description_by_typeid
 import os
-
+import re
 def get_k_nearest_cases(question_text: str, k: int):
     question_vector = _embedding.encode(question_text).tolist()
 
@@ -64,8 +66,8 @@ def build_prompt(typeid: int,question:QuestionList):
         template_str = load_template_by_typeid(typeid)
     except ValueError as ve:
         raise HTTPException(status_code=404, detail=str(ve))
-    except RuntimeError as re:
-        raise HTTPException(status_code=500, detail=str(re))
+    except RuntimeError as rte:
+        raise HTTPException(status_code=500, detail=str(rte))
     print("load template success")
     # 2. 把所有问题和回答拼接成结构化 prompt
     qas = "\n".join(
@@ -83,21 +85,31 @@ def build_prompt(typeid: int,question:QuestionList):
     )
     return full_prompt
 
-def refactor_llm_answer(typeid: int,report:str,question:QuestionList):
+def refactor_llm_answer(typeid: int,report:str,question:QuestionList,db: Session):
     # 1. 补充法律知识
     try:
         law_knowledge = load_extra_knowledge_by_typeid(typeid)
     except ValueError as ve:
         raise HTTPException(status_code=404, detail=str(ve))
-    except RuntimeError as re:
-        raise HTTPException(status_code=500, detail=str(re))
+    except RuntimeError as rte:
+        raise HTTPException(status_code=500, detail=str(rte))
     report = report.replace("{{ 量刑指导 }}", law_knowledge)
     # 2. 案例推荐（向量检索）
-    user_question_text =  "\n".join(
-        [f"问题: {item.question}\n回答: {item.answer}" for item in question.items]
-    )
-    top_cases = get_k_nearest_cases(user_question_text, k=3)
-    case_text = "\n\n".join([case["payload"].get("filename", "") for case in top_cases])
+    # user_question_text =  "\n".join(
+    #     [f"问题: {item.question}\n回答: {item.answer}" for item in question.items]
+    # )
+    case_type = get_description_by_typeid(db,typeid)
+    print("case type:",case_type)
+    # final_text = f"这个案件问卷的类型是：{case_type}，以下是问卷内容和用户选择：\n\n{user_question_text}"
+    final_text = f"这个案件问卷的类型是：{case_type}"
+    top_cases = get_k_nearest_cases(final_text, k=3)
+    case_text = "\n\n".join([re.sub(r'(\.docx|\.doc)+$', '', case["payload"].get("filename", "")) for case in top_cases])
     final_report = report.replace("{{ 相似案例 }}", case_text)
 
-    return final_report
+    cases = [
+        {"id": case["id"],
+         "title": re.sub(r'(\.docx|\.doc)+$', '', case["payload"].get("filename", ""))}
+        for case in top_cases
+    ]
+    print("cases: ", cases)
+    return final_report,cases

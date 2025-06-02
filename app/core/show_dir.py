@@ -106,7 +106,7 @@ def parse_case(text: str) -> Dict:
     timestamp = datetime.datetime.now().isoformat()
     try:
         response=client.chat.completions.create(
-            model="GLM-4-Flash-250414",
+            model="glm-4-plus-250414",
             messages=[{"role":"user","content":f"请阅读以下案例内容,为该案例起一个简洁、准确、有辨识度的名字（10字以内）。案例内容：{fact},返回一个名字即可"}],
         )
         case_name=response.choices[0].message.content

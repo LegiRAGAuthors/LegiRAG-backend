@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from ..models import SuggestReportModel
 from ..models.SuggestChatModel import SuggestChatModel
+from ..models.ReportTypeModel import ReportTypeModel
 from sqlalchemy.orm import Session
 from app.models import ReminderChatModel
 from fpdf import FPDF
@@ -90,3 +91,10 @@ def addReport(db: Session, content:str,user_id:int,typeid:int,name_s:str) -> Sug
     db.commit()
     db.refresh(report)
     return report
+
+def get_description_by_typeid(db: Session, typeid: int) -> str:
+    report_type = db.query(ReportTypeModel).filter_by(typeid=typeid).first()
+    if report_type is None:
+        return None
+    print("report type:",report_type)
+    return report_type.description
