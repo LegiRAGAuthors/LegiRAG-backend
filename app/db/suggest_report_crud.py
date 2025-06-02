@@ -43,7 +43,9 @@ def text_to_pdf(text: str) -> bytes:
     # pdf_str = pdf.output(dest='S').encode('latin1')
 
     # return pdf_str
+    print("zaizheli1")
     html_body = markdown(text)
+    print("zaizheli2")
 
     html_template = f"""
     <!DOCTYPE html>
@@ -63,8 +65,11 @@ def text_to_pdf(text: str) -> bytes:
     </body>
     </html>
     """
+    print("zaizheli3")
 
     pdf_bytes = pdfkit.from_string(html_template, False)
+    print("zaizheli4")
+
     return pdf_bytes
 
 def generate_report_content(prompt:str) -> str:
