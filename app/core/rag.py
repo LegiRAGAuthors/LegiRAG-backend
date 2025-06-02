@@ -169,7 +169,60 @@ def get_rag_answer_stream_v2(question_txt: str, chat_id: int, db: Session, curre
 
     return final_prompt, None, response, retrieval_content
 
+def get_rag_answer_stream_v6(question_txt: str, chat_id: int, db: Session, current_user: User):
+    # Step 1: 获取历史问答上下文
+    qa_pairs = get_session(chat_id, db, current_user)
 
+    # 优化点1 检索问题 —— 应对多轮对话
+    # Step 2: 使用历史问答改写当前问题为“用于检索的版本”
+    if len(qa_pairs) >= 1:
+        question_txt = rewrite_query_with_history(qa_pairs, question_txt)
+
+    # Step 3: 检索
+    retrieval_infos = get_k_info(question_txt, 10)
+
+    # step4 过滤检索chunk
+    # 优化点2 —— 应对llm回答错误以及chunk相关性低的
+    threshold = 0.7
+    filter_retrieval_infos = filter_retrieval_by_score(retrieval_infos, threshold)
+
+    formatted_chunk_list = transform_payload_to_chunk(filter_retrieval_infos)
+    # 重排序
+    rerank_chunk_list = reranker_cohere.rerank(question_txt, formatted_chunk_list, 5,0.5)
+    print("chunk size : ", len(rerank_chunk_list))
+    retrieval_content = "\n".join([f"{i + 1}. {p}" for i, p in enumerate(rerank_chunk_list)])
+    # print(retrieval_content)
+
+    # 优化点3 —— 应对参考资料无效导致的回答混淆
+    system_prompt = """
+    你是一名法律智能问答助手，任务是基于提供的资料和问题，生成内容准确、逻辑清晰、语言中立的回答。
+    请保持客观、不偏不倚，不虚构未知信息。
+    """
+
+    messages = build_messages(system_prompt, qa_pairs)
+
+    final_prompt = f"""
+    ## 用户提问：
+    {question_txt}
+
+    ## 请参考以下资料进行回答（如无关请忽略）：
+    {retrieval_content}
+
+    ## 回答要求：
+    - 优先引用资料中的内容进行回答；
+    - 如果资料中无相关信息，也可以根据你已有的知识判断,如果你没有相关知识，请不要凭空构造。
+    """
+
+    messages.append({"role": "user", "content": final_prompt})
+
+    response = client.chat.completions.create(
+        model="glm-4-plus",
+        messages=messages,
+        stream=True,
+        temperature=0,
+    )
+
+    return final_prompt, None, response, retrieval_content
 def get_rag_answer_stream_v5(question_txt: str, chat_id: int, db: Session, current_user: User):
     # Step 1: 获取历史问答上下文
     qa_pairs = get_session(chat_id, db, current_user)
@@ -298,7 +351,7 @@ def get_rag_answer_stream_v3(question_txt: str, chat_id: int, db: Session, curre
     # step4 过滤检索chunk
     # 优化点2 —— 应对llm回答错误以及chunk相关性低的
     threshold = 0.7
-    filter_retrieval_infos = filter_retrieval_by_score(retrieval_infos, threshold)
+    filter_retrieval_infos = filter_retrieval_by_score(retrieval_infos, threshold,2)
     formatted_chunk_list = transform_payload_to_chunk(filter_retrieval_infos)
     print("chunk size : ", len(formatted_chunk_list))
     retrieval_content = "\n".join([f"{i + 1}. {p}" for i, p in enumerate(formatted_chunk_list)])
