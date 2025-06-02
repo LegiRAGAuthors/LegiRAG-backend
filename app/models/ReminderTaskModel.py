@@ -15,6 +15,6 @@ class ReminderTaskModel(Base):
     deadline=Column(Text, nullable=True)
 
     __table_args__ = (
-        PrimaryKeyConstraint('reminderid', 'taskid'),
+        PrimaryKeyConstraint('reminderid', 'taskid','user_id'),
     )
 
