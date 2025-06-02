@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 #from app.core.rag import get_rag_answer_stream
 
-from app.core.rag import get_rag_answer_stream,get_rag_answer_stream_v2,get_rag_answer_stream_v3,get_rag_answer_stream_v4,get_rag_answer_stream_v5
+from app.core.rag import get_rag_answer_stream,get_rag_answer_stream_v2,get_rag_answer_stream_v3,get_rag_answer_stream_v4,get_rag_answer_stream_v5,get_rag_answer_stream_v6
 from ..db import SessionLocal, get_user_by_username, create_user,create_chat,create_qa,get_response_stream
 from app.schemas import Token, User, UserCreate, UserBase, QAPairBase,ChatDescriptionBase,QuestionOnly
 from app.core import create_access_token, authenticate_user, ACCESS_TOKEN_EXPIRE_MINUTES, get_password_hash,get_current_active_user
@@ -130,7 +130,7 @@ async def stream_rag_answer(
 
     # 获取 prompt + 参考文档 + 大模型响应流
     #prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question,chat_id,db,user)
-    prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream_v5(question,chat_id,db,user)
+    prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream_v6(question,chat_id,db,user)
 
     # 内部缓冲区，用于保存完整的答案文本
     full_answer = ""
