@@ -57,6 +57,6 @@ class BGEReranker(BaseReranker):
         return [documents[i] for i in sorted_indices[:top_k]]
 
 
-COHERE_API_KEY = "R9YObIm9cAkVUbG2lezZFsR1sSJOMDTIcMMl2taH"
+COHERE_API_KEY = "GL9TqDqMeL2k005Fvzd7wZUAis0bIuA35ALyKhNF"
 reranker_cohere = CohereReranker(COHERE_API_KEY)
 # reranker_bge = BGEReranker()
