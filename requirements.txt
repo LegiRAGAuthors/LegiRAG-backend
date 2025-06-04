@@ -36,6 +36,7 @@ qdrant-client
 # onnxruntime==1.16.3
 pytest 
 pytest-asyncio 
+requests
 
 python-dotenv 
 fpdf
