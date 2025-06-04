@@ -6,7 +6,9 @@ from zhipuai import ZhipuAI
 from modelscope.pipelines import pipeline
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
-from ..models import UserModel, ChatModel, QAPairModel
+from ..models.ReminderChatModel import ReminderChatModel
+from ..models.ReminderQAPairModel import ReminderQAPairModel
+from ..models import UserModel, ChatModel, QAPairModel,SuggestChatModel,SuggestQAPairModel
 from ..schemas import User
 # import chromadb
 import numpy as np
@@ -66,7 +68,7 @@ def filter_retrieval_by_score(retrievals: List[Dict], threshold=0.7, min_k=5) ->
 
 
 # 新增：将上下文问答+当前问题传入 LLM，生成“适用于检索的完整问题”
-def rewrite_query_with_history(qa_pairs: List[QAPairModel], current_question: str) -> str:
+def rewrite_query_with_history(qa_pairs, current_question: str) -> str:
     # 只取最后 2 轮对话即可，避免 prompt 太长
     history = "\n".join([f"Q: {qa.question}\nA: {qa.answer}" for qa in qa_pairs[-2:]])
     prompt = f"""你是一个智能助手。下面是之前用户和你的对话内容：
@@ -139,6 +141,21 @@ def get_session(chat_id: int, db: Session, current_user: User):
     qa_pairs = db.query(QAPairModel).filter(QAPairModel.chat_id == chat_id).order_by(QAPairModel.id.asc()).all()
     return qa_pairs
 
+def get_session_reminder(chat_id: int, db: Session, current_user: User):
+    chat = db.query(ReminderChatModel).filter(ReminderChatModel.id == chat_id, ReminderChatModel.user_id == current_user.id).first()
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat not found or does not belong to the current user")
+
+    qa_pairs = db.query(ReminderQAPairModel).filter(ReminderQAPairModel.chat_id == chat_id).order_by(ReminderQAPairModel.id.asc()).all()
+    return qa_pairs
+
+def get_session_suggest(chat_id: int, db: Session, current_user: User):
+    chat = db.query(SuggestChatModel).filter(SuggestChatModel.id == chat_id, SuggestChatModel.user_id == current_user.id).first()
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat not found or does not belong to the current user")
+
+    qa_pairs = db.query(SuggestQAPairModel).filter(SuggestQAPairModel.chat_id == chat_id).order_by(SuggestQAPairModel.id.asc()).all()
+    return qa_pairs
 
 def build_messages(system_prompt: str, qa_pairs: List[QAPairModel]) -> List[dict]:
     messages = [{"role": "system", "content": system_prompt}]
@@ -385,6 +402,61 @@ def get_rag_answer_stream(question_txt: str, chat_id: int, db: Session, current_
     返回 prompt 字符串、【文档对应的名字】、以及大模型流式响应迭代器
     # """
 
+    final_prompt = f"""{question_txt}"""
+    time.sleep(1)
+
+    response = client.chat.completions.create(
+        model="glm-4-plus",
+        messages=[
+            {"role": "system", "content": "请回答我的问题"},
+            {"role": "user", "content": final_prompt}
+        ],
+        stream=True,
+        temperature=0,
+    )
+
+    # 返回的是最终 prompt、匹配到的文档名列表（子collection名）、和流式响应生成器
+    return final_prompt, None, response, None
+
+def get_rag_answer_stream_reminder(question_txt: str, chat_id: int, db: Session, current_user: User):
+    # return str,str,str,str
+    """
+    返回 prompt 字符串、【文档对应的名字】、以及大模型流式响应迭代器
+    # """
+    qa_pairs = get_session_reminder(chat_id, db, current_user)
+
+    # 
+    # 使用历史问答改写当前问题为“用于检索的版本”
+    if len(qa_pairs) >= 1:
+        question_txt = rewrite_query_with_history(qa_pairs, question_txt)
+
+    final_prompt = f"""{question_txt}"""
+    time.sleep(1)
+
+    response = client.chat.completions.create(
+        model="glm-4-plus",
+        messages=[
+            {"role": "system", "content": "请回答我的问题"},
+            {"role": "user", "content": final_prompt}
+        ],
+        stream=True,
+        temperature=0,
+    )
+
+    # 返回的是最终 prompt、匹配到的文档名列表（子collection名）、和流式响应生成器
+    return final_prompt, None, response, None
+
+def get_rag_answer_stream_suggest(question_txt: str, chat_id: int, db: Session, current_user: User):
+    # return str,str,str,str
+    """
+    返回 prompt 字符串、【文档对应的名字】、以及大模型流式响应迭代器
+    # """
+    qa_pairs = get_session_suggest(chat_id, db, current_user)
+
+    # 
+    # 使用历史问答改写当前问题为“用于检索的版本”
+    if len(qa_pairs) >= 1:
+        question_txt = rewrite_query_with_history(qa_pairs, question_txt)
     final_prompt = f"""{question_txt}"""
     time.sleep(1)
 
