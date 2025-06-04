@@ -18,7 +18,8 @@ from sentence_transformers import SentenceTransformer
 from .rerank import reranker_cohere
 
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
-qdrant = QdrantClient(host="10.54.11.157", port=6333)
+# qdrant = QdrantClient(host="10.54.11.157", port=6333)
+qdrant = QdrantClient(host="localhost", port=6333)
 collections = qdrant.get_collections().collections
 _embedding = SentenceTransformer("shibing624/text2vec-base-chinese")
 collection_names=['law_articles','law_cases','law_knowledge']
@@ -403,14 +404,17 @@ def get_rag_answer_stream(question_txt: str, chat_id: int, db: Session, current_
     # """
 
     final_prompt = f"""{question_txt}"""
+    # =======等会儿删
+    qa_pairs = get_session(chat_id, db, current_user)
+    system_prompt = "你是一个智能助手,请回答我的问题。"
+    messages = build_messages(system_prompt, qa_pairs)
+    messages.append({"role": "user", "content": final_prompt})
+    # =======
     time.sleep(1)
 
     response = client.chat.completions.create(
         model="glm-4-plus",
-        messages=[
-            {"role": "system", "content": "请回答我的问题"},
-            {"role": "user", "content": final_prompt}
-        ],
+        messages=messages,
         stream=True,
         temperature=0,
     )

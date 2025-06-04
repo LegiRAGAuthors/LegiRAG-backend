@@ -16,7 +16,7 @@ from typing import Annotated, Optional
 from datetime import datetime, timedelta, timezone
 from ..models import UserModel, ChatModel, QAPairModel
 from app.core import CustomResponse
-
+from ..core.rat import get_rag_answer_stream_v7
 router = APIRouter()
 
 
@@ -129,7 +129,7 @@ async def stream_rag_answer(
         db.commit()
 
     # 获取 prompt + 参考文档 + 大模型响应流
-    #prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question,chat_id,db,user)
+    # prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question,chat_id,db,user)
     prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream_v6(question,chat_id,db,user)
 
     # 内部缓冲区，用于保存完整的答案文本
