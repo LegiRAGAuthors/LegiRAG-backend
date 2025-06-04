@@ -29,7 +29,7 @@ async def get_chats(db: Session = Depends(SessionLocal), current_user: User = De
     chats = db.query(ChatModel).filter(ChatModel.user_id == current_user.id).all()
     # if not chats:
     #     raise HTTPException(status_code=404, detail="Chats not found")
-    return chats if chats else []
+    return chats[::-1]  if chats else []
 
 # 新建一个chat
 @router.post("/new")
