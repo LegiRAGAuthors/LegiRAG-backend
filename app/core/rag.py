@@ -378,7 +378,7 @@ def get_rag_answer_stream_v3(question_txt: str, chat_id: int, db: Session, curre
 
     return final_prompt, None, response, retrieval_content
 
-
+import time
 def get_rag_answer_stream(question_txt: str, chat_id: int, db: Session, current_user: User):
     # return str,str,str,str
     """
@@ -386,6 +386,7 @@ def get_rag_answer_stream(question_txt: str, chat_id: int, db: Session, current_
     # """
 
     final_prompt = f"""{question_txt}"""
+    time.sleep(1)
 
     response = client.chat.completions.create(
         model="glm-4-plus",
