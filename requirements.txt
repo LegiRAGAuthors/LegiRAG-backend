@@ -34,9 +34,10 @@ qdrant-client
 
 ############################# If test fails, try installing via pip manually
 # onnxruntime==1.16.3
-# pytest 
-# pytest-asyncio 
+pytest 
+pytest-asyncio 
 
+python-dotenv 
 fpdf
 python-docx
 chardet
