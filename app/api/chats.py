@@ -29,7 +29,7 @@ async def get_chats(db: Session = Depends(SessionLocal), current_user: User = De
     chats = db.query(ChatModel).filter(ChatModel.user_id == current_user.id).all()
     # if not chats:
     #     raise HTTPException(status_code=404, detail="Chats not found")
-    return chats if chats else []
+    return chats[::-1]  if chats else []
 
 # 新建一个chat
 @router.post("/new")
@@ -130,7 +130,7 @@ async def stream_rag_answer(
 
     # 获取 prompt + 参考文档 + 大模型响应流
     # prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question,chat_id,db,user)
-    prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream_v6(question,chat_id,db,user)
+    prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream_v7(question,chat_id,db,user)
 
     # 内部缓冲区，用于保存完整的答案文本
     full_answer = ""

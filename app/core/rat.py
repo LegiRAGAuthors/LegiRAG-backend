@@ -8,6 +8,9 @@ from ..schemas import User
 import time
 from typing import List, Tuple
 
+def flatten_contexts(nested: List[List[str]]) -> List[str]:
+    flat = [item for sublist in nested for item in sublist]
+    return list(dict.fromkeys(flat))  # 去重并保持顺序
 def get_rag_answer_stream_v7(question_txt: str, chat_id: int, db: Session, current_user: User):
     # Step 1: 获取历史上下文
     qa_pairs = get_session(chat_id, db, current_user)
@@ -23,9 +26,9 @@ def get_rag_answer_stream_v7(question_txt: str, chat_id: int, db: Session, curre
     sub_contexts = []
     for subq in sub_questions:
         sub_infos = get_k_info(subq, 10)
-        filtered = filter_retrieval_by_score(sub_infos, threshold=0.7)
+        filtered = filter_retrieval_by_score(sub_infos, 0.7)
         chunks = transform_payload_to_chunk(filtered)
-        reranked = reranker_cohere.rerank(subq, chunks, top_n=2, threshold=0.5)
+        reranked = reranker_cohere.rerank(subq, chunks, top_k=2, score=0.5)
         sub_contexts.append(reranked)  # 只存 reranked chunk list，不再带 subq
 
     # Step 5: 构造多阶段思维链 Prompt
@@ -66,8 +69,9 @@ def get_rag_answer_stream_v7(question_txt: str, chat_id: int, db: Session, curre
         stream=True,
         temperature=0,
     )
-
-    return multi_context_prompt, None, response, sub_contexts  # sub_contexts 为 List[List[str]]
+    retrieval_content = flatten_contexts(sub_contexts)
+    retrieval_content = "\n".join([f"{i + 1}. {p}" for i, p in enumerate(retrieval_content)])
+    return multi_context_prompt, None, response, retrieval_content  # sub_contexts 为 List[List[str]]
 
 
 
