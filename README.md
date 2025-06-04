@@ -36,24 +36,23 @@
 
 ```sh
 //使用HTTP
-git clone http://172.29.4.49/2025seiii-102-IterateX/iterate2_rag_backend.git
+git clone http://172.29.4.49/2025seiii-102-IterateX/iterate3_backend_core.git
 //使用SSH
-git clone ssh://git@172.29.4.49:8888/2025seiii-102-IterateX/iterate2_rag_backend.git
+git clone ssh://git@172.29.4.49:8888/2025seiii-102-IterateX/iterate3_backend_core.git
 ```
 
 3. 按照知识数据库的README部署好知识数据库：
 
 ```
-http://172.29.4.49/2025seiii-102-IterateX/iterate2_rag_backend_vector_db1.git
+http://172.29.4.49/2025seiii-102-IterateX/qdrant_demo.git
 ```
 
 4. 修改`./core/rag.py`，根据你的apikey替换此处的apikey（因为该apiKey可能已被开发者删除），根据你自己的知识数据库的部署方式（直接在本地/使用容器）来选择chroma_clientd的初始化方式
 
 ```
-client = ZhipuAI(api_key="323c7e86733143dcaae9074667612fa6.2YV3uQFpei2PkrkZ")
-#chroma_client = chromadb.HttpClient(host="localhost", port=8001)
-chroma_client = chromadb.HttpClient(host="10.52.50.37", port=8001)
-#chroma_client = chromadb.HttpClient(host="host.docker.internal", port=8001)
+client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
+qdrant = QdrantClient(host="10.54.11.157", port=6333)
+# qdrant = QdrantClient(host="localhost", port=6333)
 ```
 
 
@@ -75,28 +74,71 @@ filetree
 |   |   __init__.py
 |   |
 |   +---api
-|   |   |   chats.py
-|   |   |   login.py
-|   |   |   RagApi.py
-|   |   |   __init__.py
+│   │   │  chats.py
+│   │   │  knowledge.py
+│   │   │  login.py
+│   │   │  reminder.py
+│   │   │  suggestReport.py
+│   │   │  upload.py
+│   │   │  __init__.py
 |   |
 |   +---core
-|   |   |   rag.py
-|   |   |   security.py
-|   |   |   __init__.py
+│   │   │  CustomResponse.py
+│   │   │  paser_law.py
+│   │   │  Question.py
+│   │   │  rag.py
+│   │   │  rat.py
+│   │   │  Reminder.py
+│   │   │  reminder_generate.py
+│   │   │  rerank.py
+│   │   │  security.py
+│   │   │  show_dir.py
+│   │   │  suggestReport.py
+│   │   │  Task.py
+│   │   │  __init__.py
 |   |
 |   +---db
-|   |   |   chat_crud.py
-|   |   |   session.py
-|   |   |   user_crud.py
-|   |   |   __init__.py
+│   │   │  chat_crud.py
+│   │   │  knowledge_crud.py
+│   │   │  reminder_crud.py
+│   │   │  session.py
+│   │   │  suggest_report_crud.py
+│   │   │  template.py
+│   │   │  user_crud.py
+│   │   │  __init__.py
 |   |   |
 |   |
+|   +---data
+│   │   │  中华人民共和国刑法.md
+│   │   │  
+│   │   ├─cases
+│   │   │      test.docx
+│   │   │      严某危险驾驶罪刑事一审刑事判决书.docx
+│   │   │      于某故意伤害罪刑事一审刑事判决书.docx
+│   │   │      于某敲诈勒索罪减刑刑事裁定书.docx
+│   │   │      ...
+│   │   └─suggestReportTemplate
+│   │          law_extra_1.md
+│   │          law_extra_10.md
+│   │          law_extra_11.md
+│   │          ....
+│   │  
 |   +---models
-|   |   |   ChatModel.py
-|   |   |   QAPairModel.py
-|   |   |   UserModel.py
-|   |   |   __init__.py
+│   │   │  ChatModel.py
+│   │   │  KnowledgeDetailModel.py
+│   │   │  KonwledgeModel.py
+│   │   │  QAPairModel.py
+│   │   │  ReminderChatModel.py
+│   │   │  ReminderQAPairModel.py
+│   │   │  ReminderTaskModel.py
+│   │   │  ReportTypeModel.py
+│   │   │  SuggestChatModel.py
+│   │   │  SuggestQAPairModel.py
+│   │   │  SuggestQuestionModel.py
+│   │   │  SuggestReportModel.py
+│   │   │  TemplateModel.py
+│   │   │  UserModel.py
+│   │   │  __init__.py
 |   |
 |   +---schemas
 |   |   |   chat.py
@@ -105,12 +147,7 @@ filetree
 |   |   |   __init__.py
 |
 \---tests
-    |   test_chats.py
-    |   test_chats_report.html
-    |   test_rag.py
-    |   test_rag_report.html
     |   test_user.py
-    |   test_user_report.html
     |   __init__.py
     |
     +---core
