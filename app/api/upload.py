@@ -2,8 +2,9 @@ import datetime
 import math
 from typing import List
 import uuid
-from fastapi import APIRouter, Query, UploadFile, File
+from fastapi import APIRouter, Query, UploadFile, File,Depends
 from fastapi.responses import JSONResponse
+from app.core import get_current_active_user
 from docx import Document
 import os
 import shutil
@@ -17,6 +18,8 @@ from zhipuai import ZhipuAI
 from sqlalchemy.orm import Session
 from ..models.TemplateModel import TemplateModel
 from ..db.session import get_db  # 你需要有一个创建 db session 的方法
+from ..db import SessionLocal
+from app.schemas import User
 
 model =  SentenceTransformer("shibing624/text2vec-base-chinese")
 qdrant = QdrantClient(host="10.54.11.157", port=6333,timeout=30.0)
@@ -38,7 +41,7 @@ async def get_data(collection_name:str,id):
 
 
 @router.post("/upload_articles/")
-async def upload_docx(file: UploadFile = File(...)):
+async def upload_docx(file: UploadFile = File(...),current_user: User = Depends(get_current_active_user)):
     if not file.filename.endswith(".docx"):
         return JSONResponse(status_code=400, content={"error": "仅支持 .docx 文件"})
 
@@ -77,7 +80,7 @@ async def upload_docx(file: UploadFile = File(...)):
         print(f"Skipped empty file: {file.filename}")
 
 @router.post("/upload_cases/")
-async def upload_docx(file: UploadFile = File(...)):
+async def upload_docx(file: UploadFile = File(...),current_user: User = Depends(get_current_active_user)):
     if not file.filename.endswith(".docx"):
         return JSONResponse(status_code=400, content={"error": "仅支持 .docx 文件"})
 
@@ -107,7 +110,7 @@ async def upload_docx(file: UploadFile = File(...)):
     )
 
 @router.post("/upload_knowledge/")
-async def upload_docx(file: UploadFile = File(...)):
+async def upload_docx(file: UploadFile = File(...),current_user: User = Depends(get_current_active_user)):
     if not file.filename.endswith(".docx"):
         return JSONResponse(status_code=400, content={"error": "仅支持 .docx 文件"})
 
@@ -156,7 +159,8 @@ class FilesPageResponse(BaseModel):
 async def get_files(
     collection_name: str,
     page: int = Query(1, gt=0, description="页码，从1开始"),
-    page_size: int = Query(20, gt=0, le=100, description="每页数据量，最大不超过100")
+    page_size: int = Query(20, gt=0, le=100, description="每页数据量，最大不超过100"),
+    current_user: User = Depends(get_current_active_user)
 ):
     """
     获取对应 collection 下的文件名列表（按时间排序），支持分页
@@ -220,7 +224,7 @@ async def get_files(
     )
 
 @router.post("/upload_template/")
-async def upload_docx(file: UploadFile = File(...)):
+async def upload_docx(file: UploadFile = File(...),current_user: User = Depends(get_current_active_user)):
     if not file.filename.endswith(".docx"):
         return JSONResponse(status_code=400, content={"error": "仅支持 .docx 文件"})
 

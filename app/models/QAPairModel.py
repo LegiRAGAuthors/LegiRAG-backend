@@ -4,8 +4,6 @@ from sqlalchemy.orm import relationship
 from app.db import Base
 from sqlalchemy import Column, Integer, String, Boolean,ForeignKey,Index,Text
 
-
-
 # QA Pair Model
 class QAPairModel(Base):
     __tablename__ = "qa_pairs"
