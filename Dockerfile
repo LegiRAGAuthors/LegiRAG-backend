@@ -64,7 +64,7 @@ RUN apt-get update && apt-get install -y \
 ENV LD_LIBRARY_PATH="/usr/local/lib"
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+RUN  pip install --no-deps -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 
 # 验证SQLite版本
 RUN python -c "import sqlite3; print(f'SQLite版本: {sqlite3.sqlite_version}'); assert tuple(map(int, sqlite3.sqlite_version.split('.'))) >= (3,35,0), 'SQLite版本过低'"

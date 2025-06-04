@@ -1,4 +1,8 @@
 #--index-url https://pypi.tuna.tsinghua.edu.cn/simple "fastapi[standard]"
+transformers==4.30.2
+sentence-transformers==2.2.2
+huggingface-hub==0.11.1
+
 sqlalchemy
 pymysql
 mysql-connector-python
@@ -16,7 +20,8 @@ torch==1.13.1
 addict==2.4.0
 simplejson==3.19.1
 sortedcontainers==2.4.0
-transformers==4.30.2
+
+
 sentencepiece==0.1.99
 numpy==1.23.0
 zhipuai
@@ -30,7 +35,7 @@ qdrant-client
 fpdf
 python-docx
 chardet
-sentence-transformers
+
 # If environment issues occur, try: pip install --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
 cohere
 markdown
