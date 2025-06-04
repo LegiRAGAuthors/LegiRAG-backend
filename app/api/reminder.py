@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from ..models.ReminderQAPairModel import ReminderQAPairModel
 from ..models.ReminderTaskModel import ReminderTaskModel
 from ..db import create_reminder_qa
-from app.core.rag import get_rag_answer_stream,get_rag_answer_stream_v4
+from app.core.rag import get_rag_answer_stream,get_rag_answer_stream_v4,get_rag_answer_stream_reminder
 from fastapi.responses import StreamingResponse
 from app.core.reminder_generate import get_reminder_task
 from app.core.CustomResponse import CustomResponse
@@ -131,7 +131,7 @@ async def reminder_stream_rag_answer(
 
     # 获取 prompt + 参考文档 + 大模型响应流
     # 待修改为rag
-    prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question,chat_id,db,user)
+    prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream_reminder(question,chat_id,db,user)
 
     # 内部缓冲区，用于保存完整的答案文本
     full_answer = ""

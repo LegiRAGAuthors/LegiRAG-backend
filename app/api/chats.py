@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 #from app.core.rag import get_rag_answer_stream
 
-from app.core.rag import get_rag_answer_stream,get_rag_answer_stream_v2,get_rag_answer_stream_v3,get_rag_answer_stream_v4,get_rag_answer_stream_v5
+from app.core.rag import get_rag_answer_stream,get_rag_answer_stream_v2,get_rag_answer_stream_v3,get_rag_answer_stream_v4,get_rag_answer_stream_v5,get_rag_answer_stream_v6
 from ..db import SessionLocal, get_user_by_username, create_user,create_chat,create_qa,get_response_stream
 from app.schemas import Token, User, UserCreate, UserBase, QAPairBase,ChatDescriptionBase,QuestionOnly
 from app.core import create_access_token, authenticate_user, ACCESS_TOKEN_EXPIRE_MINUTES, get_password_hash,get_current_active_user
@@ -16,7 +16,7 @@ from typing import Annotated, Optional
 from datetime import datetime, timedelta, timezone
 from ..models import UserModel, ChatModel, QAPairModel
 from app.core import CustomResponse
-
+from ..core.rat import get_rag_answer_stream_v7
 router = APIRouter()
 
 
@@ -29,7 +29,7 @@ async def get_chats(db: Session = Depends(SessionLocal), current_user: User = De
     chats = db.query(ChatModel).filter(ChatModel.user_id == current_user.id).all()
     # if not chats:
     #     raise HTTPException(status_code=404, detail="Chats not found")
-    return chats if chats else []
+    return chats[::-1]  if chats else []
 
 # 新建一个chat
 @router.post("/new")
@@ -129,8 +129,8 @@ async def stream_rag_answer(
         db.commit()
 
     # 获取 prompt + 参考文档 + 大模型响应流
-    #prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question,chat_id,db,user)
-    prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream_v5(question,chat_id,db,user)
+    # prompt_str, reference_ids, response_stream, reference_contents = get_rag_answer_stream(question,chat_id,db,user)
+    prompt_str, reference_ids, response_stream ,reference_contents= get_rag_answer_stream_v7(question,chat_id,db,user)
 
     # 内部缓冲区，用于保存完整的答案文本
     full_answer = ""
@@ -155,7 +155,7 @@ async def stream_rag_answer(
         create_qa(db, qa_pair)
 
         # 最后输出参考文档
-        yield f"\n---\n### 参考内容：\n{reference_contents}"
+        yield f"\n\n---\n### 参考内容：\n{reference_contents}"
 
     return StreamingResponse(answer_streamer(), media_type="text/plain")
 

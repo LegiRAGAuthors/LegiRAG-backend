@@ -53,7 +53,8 @@ async def login_for_access_token(
     refresh_token = create_access_token(
         data={"sub":user.username},expires_delta=refresh_token_expires
     )
-    return {"access_token": access_token, "token_type": "bearer", "refresh_token": refresh_token}
+    return {"access_token": access_token, "token_type": "bearer", "refresh_token": refresh_token,"usertype": user.typeid}
+    # return {"access_token": access_token, "token_type": "bearer", "refresh_token": refresh_token}
 
 # 当 Access Token 过期时，客户端可以使用 Refresh Token 获取一个新的 Access Token。
 @router.post("/refresh")
