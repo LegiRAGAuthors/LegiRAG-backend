@@ -43,7 +43,7 @@ build:
 #       echo "等待后端服务启动..."
 #       sleep 180  # 等待后端服务启动
 
-#       echo "开始执行 pytest 测试脚本 tests/test_chats.py ..."
+#       echo "开始执行 pytest 测试脚本"
 #       docker exec  $(docker-compose ps -q backend) sh -c "pytest tests/test_user.py -s" \
 #       || (echo 'pytest 测试失败，打印日志：' && docker-compose logs backend && exit 1)
 
@@ -51,31 +51,56 @@ build:
 
 #       echo "清理测试环境容器"
 #       docker-compose down || true
-# Deploy Stage
 
+# Deploy Stage
 test:
   stage: test
   script:
-    - docker-compose up -d
-
-    - echo "等待 backend 健康状态..."
     - |
-      for i in {1..60}; do
-        STATUS=$(docker inspect --format='{{.State.Health.Status}}' iterate3_backend_core-backend-1)
-        echo "backend 健康状态: $STATUS"
-        if [ "$STATUS" == "healthy" ]; then
-          echo "✅ backend 已就绪"
+      set -e  # 出错立即退出
+
+      echo ">>> 清理残留容器"
+      docker-compose down -v --remove-orphans || true
+
+      echo ">>> 构建后端镜像"
+      docker build -t rag-backend-image .
+
+      echo ">>> 启动测试环境容器"
+      docker-compose up -d
+
+      echo ">>> 等待 backend 健康检查通过或接口就绪"
+
+      MAX_RETRIES=30
+      RETRY_INTERVAL=5
+      BACKEND_CONTAINER_ID=$(docker-compose ps -q backend)
+
+      for ((i=1;i<=MAX_RETRIES;i++)); do
+        if docker exec "$BACKEND_CONTAINER_ID" curl -sf http://localhost:8000/docs > /dev/null; then
+          echo ">>> ✅ 后端服务已就绪"
           break
-        fi
-        sleep 3
-        if [ "$i" == "60" ]; then
-          echo "❌ backend 启动超时"; docker-compose logs backend; exit 1
+        else
+          echo ">>> [$i/$MAX_RETRIES] 等待后端服务就绪中..."
+          sleep $RETRY_INTERVAL
         fi
       done
 
-    - echo "开始执行 pytest"
-    - docker exec $(docker-compose ps -q backend) pytest tests/test_user.py -s \
-      || (echo '❌ 测试失败，打印日志：' && docker-compose logs backend && exit 1)
+      if [ $i -gt $MAX_RETRIES ]; then
+        echo "❌ 后端服务启动超时，退出"
+        docker-compose logs backend
+        exit 1
+      fi
+
+      echo ">>> ✅ 开始执行 pytest 测试脚本"
+      docker exec "$BACKEND_CONTAINER_ID" sh -c "pytest tests/test_user.py -s" || (
+        echo "❌ pytest 测试失败，打印日志："
+        docker-compose logs backend
+        exit 1
+      )
+
+      echo ">>> ✅ 所有测试通过"
+
+      echo ">>> 清理测试环境"
+      docker-compose down -v || true
 
 
 deploy:
