@@ -21,7 +21,7 @@
 
 <!-- 请将所有链接中的“shaojintian/Best_README_template”改为“your_github_name/your_repository” -->
 
-请将app/core/rag.py 中的"client"替换为"your_client";将"chroma_client"替换为"your_chroma_client"。
+请将app/core/rag.py 中的"client"替换为"your_client";将"qdrant_client"替换为"your_qdrant_client"。
 具体来说，需要将大模型的client替换为你自己的API key，将向量数据库的连接端口替换为你运行向量数据库的host和port。 
 
 
