@@ -18,40 +18,65 @@ build:
       echo "构建后端镜像"
       docker build -t rag-backend-image .
 
+# test:
+#   stage: test
+#   script:
+#     - |
+#       set -e  # 一旦出错立刻退出，避免隐藏问题
+
+#       # 设置端口变量（确保是正确的端口）
+#       PORT=8000
+
+#       echo "检查端口 $PORT 是否被占用..."
+#       USED_CONTAINER=$(docker ps --filter "publish=$PORT" --format "{{.ID}}")
+#       if [ -n "$USED_CONTAINER" ]; then
+#         echo "检测到端口 $PORT 被占用: $USED_CONTAINER"
+#         echo "停止并移除占用容器..."
+#         docker stop $USED_CONTAINER && docker rm $USED_CONTAINER
+#       else
+#         echo "端口 $PORT 未被占用。"
+#       fi
+
+#       echo "使用 docker-compose 启动测试环境"
+#       docker-compose up -d
+
+#       echo "等待后端服务启动..."
+#       sleep 180  # 等待后端服务启动
+
+#       echo "开始执行 pytest 测试脚本 tests/test_chats.py ..."
+#       docker exec  $(docker-compose ps -q backend) sh -c "pytest tests/test_user.py -s" \
+#       || (echo 'pytest 测试失败，打印日志：' && docker-compose logs backend && exit 1)
+
+#       echo "测试脚本执行通过！"
+
+#       echo "清理测试环境容器"
+#       docker-compose down || true
+# Deploy Stage
+
 test:
   stage: test
   script:
+    - docker-compose up -d
+
+    - echo "等待 backend 健康状态..."
     - |
-      set -e  # 一旦出错立刻退出，避免隐藏问题
+      for i in {1..60}; do
+        STATUS=$(docker inspect --format='{{.State.Health.Status}}' iterate3_backend_core-backend-1)
+        echo "backend 健康状态: $STATUS"
+        if [ "$STATUS" == "healthy" ]; then
+          echo "✅ backend 已就绪"
+          break
+        fi
+        sleep 3
+        if [ "$i" == "60" ]; then
+          echo "❌ backend 启动超时"; docker-compose logs backend; exit 1
+        fi
+      done
 
-      # 设置端口变量（确保是正确的端口）
-      PORT=8000
+    - echo "开始执行 pytest"
+    - docker exec $(docker-compose ps -q backend) pytest tests/test_user.py -s \
+      || (echo '❌ 测试失败，打印日志：' && docker-compose logs backend && exit 1)
 
-      echo "检查端口 $PORT 是否被占用..."
-      USED_CONTAINER=$(docker ps --filter "publish=$PORT" --format "{{.ID}}")
-      if [ -n "$USED_CONTAINER" ]; then
-        echo "检测到端口 $PORT 被占用: $USED_CONTAINER"
-        echo "停止并移除占用容器..."
-        docker stop $USED_CONTAINER && docker rm $USED_CONTAINER
-      else
-        echo "端口 $PORT 未被占用。"
-      fi
-
-      echo "使用 docker-compose 启动测试环境"
-      docker-compose up -d
-
-      echo "等待后端服务启动..."
-      sleep 180  # 等待后端服务启动
-
-      echo "开始执行 pytest 测试脚本 tests/test_chats.py ..."
-      docker exec  $(docker-compose ps -q backend) sh -c "pytest tests/test_user.py -s" \
-      || (echo 'pytest 测试失败，打印日志：' && docker-compose logs backend && exit 1)
-
-      echo "测试脚本执行通过！"
-
-      echo "清理测试环境容器"
-      docker-compose down || true
-# Deploy Stage
 
 deploy:
   stage: deploy
