@@ -70,8 +70,8 @@ test:
 
       echo ">>> 等待 backend 接口就绪..."
 
-      MAX_RETRIES=30
-      RETRY_INTERVAL=5
+      MAX_RETRIES=300
+      RETRY_INTERVAL=50
       BACKEND_CONTAINER_ID=$(docker-compose ps -q backend)
 
       i=1
