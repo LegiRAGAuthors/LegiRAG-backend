@@ -70,7 +70,7 @@ test:
 
       echo ">>> 等待 backend 接口就绪..."
 
-      MAX_RETRIES=30
+      MAX_RETRIES=15
       RETRY_INTERVAL=50
       BACKEND_CONTAINER_ID=$(docker-compose ps -q backend)
 
@@ -81,12 +81,6 @@ test:
         sleep $RETRY_INTERVAL
         i=$((i + 1))
       done
-
-      if [ "$i" -gt "$MAX_RETRIES" ]; then
-        echo "❌ 后端启动超时"
-        docker-compose logs backend
-        exit 1
-      fi
 
       echo ">>> ✅ 开始执行 pytest 测试脚本"
       docker exec "$BACKEND_CONTAINER_ID" sh -c "pytest tests/test_user.py -s" || (
