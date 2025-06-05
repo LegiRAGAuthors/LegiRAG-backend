@@ -106,7 +106,6 @@ test:
       docker-compose down -v || true
 
 
-
 deploy:
   stage: deploy
   script:
