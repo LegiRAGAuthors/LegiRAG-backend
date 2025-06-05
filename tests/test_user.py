@@ -1,7 +1,8 @@
 import pytest
 import requests
+import os
+BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
 
-BASE_URL = "http://127.0.0.1:8000"
 
 # 测试用户注册
 def test_register_user():
