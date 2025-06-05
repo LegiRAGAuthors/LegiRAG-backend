@@ -130,7 +130,7 @@ app.include_router(upload_router,prefix="/upload",tags=["upload"])
 if __name__ == '__main__':
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
-    #uvicorn.run(app,host="10.54.11.157",port=8000)
+    #uvicorn.run(app,host="10.52.10.255",port=8000)
 
 ##########################################################
 
