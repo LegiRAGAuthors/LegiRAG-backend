@@ -41,7 +41,7 @@ test:
       docker-compose up -d
 
       echo "等待后端服务启动..."
-      sleep 60  # 等待后端服务启动
+      sleep 120  # 等待后端服务启动
 
       echo "开始执行 pytest 测试脚本 tests/test_chats.py ..."
       docker exec -e BASE_URL=http://backend:8000 $(docker-compose ps -q backend) sh -c "pytest tests/test_user.py -s" \
