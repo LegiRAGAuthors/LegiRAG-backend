@@ -81,6 +81,7 @@ test:
           break
         else
           echo "[$i/$MAX_RETRIES] 后端尚未就绪，等待 ${RETRY_INTERVAL}s..."
+          docker-compose logs backend
           sleep $RETRY_INTERVAL
         fi
         i=$((i + 1))
