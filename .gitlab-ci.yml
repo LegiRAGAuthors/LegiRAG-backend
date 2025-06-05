@@ -52,6 +52,7 @@ test:
       echo "清理测试环境容器"
       docker-compose down || true
 # Deploy Stage
+
 deploy:
   stage: deploy
   script:
