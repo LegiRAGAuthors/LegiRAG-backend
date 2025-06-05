@@ -22,7 +22,7 @@ from ..db import SessionLocal
 from app.schemas import User
 
 model =  SentenceTransformer("shibing624/text2vec-base-chinese")
-qdrant = QdrantClient(host="10.52.10.255", port=6333,timeout=30.0)
+qdrant = QdrantClient(host="10.54.11.157", port=6333,timeout=30.0)
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
 
 router = APIRouter()

@@ -49,7 +49,7 @@ http://172.29.4.49/2025seiii-102-IterateX/qdrant_demo.git
 
 ```
 client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
-qdrant = QdrantClient(host="10.52.10.255", port=6333)
+qdrant = QdrantClient(host="10.54.11.157", port=6333)
 # qdrant = QdrantClient(host="localhost", port=6333)
 ```
 

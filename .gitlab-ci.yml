@@ -70,20 +70,15 @@ test:
 
       echo ">>> 等待 backend 接口就绪..."
 
-      MAX_RETRIES=300
+      MAX_RETRIES=30
       RETRY_INTERVAL=50
       BACKEND_CONTAINER_ID=$(docker-compose ps -q backend)
 
       i=1
       while [ "$i" -le "$MAX_RETRIES" ]; do
-        if docker exec "$BACKEND_CONTAINER_ID" curl -sf http://host.docker.internal:8000/docs > /dev/null; then
-          echo "✅ 后端服务已就绪"
-          break
-        else
-          echo "[$i/$MAX_RETRIES] 后端尚未就绪，等待 ${RETRY_INTERVAL}s..."
-          docker-compose logs backend
-          sleep $RETRY_INTERVAL
-        fi
+        echo "[$i/$MAX_RETRIES] 后端尚未就绪，等待 ${RETRY_INTERVAL}s..."
+        docker-compose logs backend
+        sleep $RETRY_INTERVAL
         i=$((i + 1))
       done
 
