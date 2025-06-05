@@ -68,24 +68,26 @@ test:
       echo ">>> 启动测试环境容器"
       docker-compose up -d
 
-      echo ">>> 等待 backend 健康检查通过或接口就绪"
+      echo ">>> 等待 backend 接口就绪..."
 
       MAX_RETRIES=30
       RETRY_INTERVAL=5
       BACKEND_CONTAINER_ID=$(docker-compose ps -q backend)
 
-      for ((i=1;i<=MAX_RETRIES;i++)); do
+      i=1
+      while [ "$i" -le "$MAX_RETRIES" ]; do
         if docker exec "$BACKEND_CONTAINER_ID" curl -sf http://localhost:8000/docs > /dev/null; then
-          echo ">>> ✅ 后端服务已就绪"
+          echo "✅ 后端服务已就绪"
           break
         else
-          echo ">>> [$i/$MAX_RETRIES] 等待后端服务就绪中..."
+          echo "[$i/$MAX_RETRIES] 后端尚未就绪，等待 ${RETRY_INTERVAL}s..."
           sleep $RETRY_INTERVAL
         fi
+        i=$((i + 1))
       done
 
-      if [ $i -gt $MAX_RETRIES ]; then
-        echo "❌ 后端服务启动超时，退出"
+      if [ "$i" -gt "$MAX_RETRIES" ]; then
+        echo "❌ 后端启动超时"
         docker-compose logs backend
         exit 1
       fi
@@ -101,6 +103,7 @@ test:
 
       echo ">>> 清理测试环境"
       docker-compose down -v || true
+
 
 
 deploy:
