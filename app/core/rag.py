@@ -3,7 +3,7 @@ import os
 from typing import List, Dict
 
 from zhipuai import ZhipuAI
-from modelscope.pipelines import pipeline
+# from modelscope.pipelines import pipeline
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 from ..models.ReminderChatModel import ReminderChatModel

@@ -1,7 +1,7 @@
 #--index-url https://pypi.tuna.tsinghua.edu.cn/simple "fastapi[standard]"
 transformers==4.29.2
-huggingface-hub==0.11.1
-sentence-transformers==2.2.2
+# huggingface-hub==0.11.1
+# sentence-transformers==2.2.2
 
 sqlalchemy
 pymysql
@@ -17,7 +17,8 @@ bcrypt
 ########
 modelscope==1.11.0
 datasets==2.14.6  # This version must be locked
-torch==1.13.1
+# torch==1.13.1
+torch==2.7.0
 addict==2.4.0
 simplejson==3.19.1
 sortedcontainers==2.4.0
@@ -37,6 +38,9 @@ python-dotenv
 fpdf
 python-docx
 chardet
+
+huggingface_hub==0.14.1
+sentence-transformers
 
 # If environment issues occur, try: pip install --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
 cohere
