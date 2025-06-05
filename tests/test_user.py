@@ -1,7 +1,7 @@
 import pytest
 import requests
 import os
-BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
+BASE_URL = os.getenv("BASE_URL", "http://host.docker.internal:8000")
 
 
 # 测试用户注册
