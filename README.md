@@ -995,7 +995,7 @@ python -m app.main
 
 - [FastAPI](https://fastapi.tiangolo.com/)
 - [Pytest](https://docs.pytest.org)
-- [ChromaDB](https://docs.trychroma.com/docs/overview/introduction)
+- [Qdrant]([Qdrant - Vector Database - Qdrant](https://qdrant.tech/))
 
 ### 版本控制
 
