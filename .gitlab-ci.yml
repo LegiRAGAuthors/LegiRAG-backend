@@ -94,7 +94,6 @@ test:
       echo ">>> 清理测试环境"
       docker-compose down -v || true
 
-
 deploy:
   stage: deploy
   script:
