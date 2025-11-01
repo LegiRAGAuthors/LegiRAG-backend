@@ -17,8 +17,8 @@ from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
 from .rerank import reranker_cohere
 
-client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
-qdrant = QdrantClient(host="10.54.11.157", port=6333)
+client = ZhipuAI(api_key="12f35aceb3544d5db6c2aeb1b272ddc7.pUuHhNLhhEow5o4z")
+qdrant = QdrantClient(host="10.52.10.255", port=6333)
 # qdrant = QdrantClient(host="localhost", port=6333)
 collections = qdrant.get_collections().collections
 _embedding = SentenceTransformer("shibing624/text2vec-base-chinese")

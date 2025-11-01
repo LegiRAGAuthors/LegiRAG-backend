@@ -1,5 +1,6 @@
 import datetime
 import math
+import time
 from typing import List
 import uuid
 from fastapi import APIRouter, Query, UploadFile, File,Depends
@@ -20,10 +21,12 @@ from ..models.TemplateModel import TemplateModel
 from ..db.session import get_db  # 你需要有一个创建 db session 的方法
 from ..db import SessionLocal
 from app.schemas import User
+from redis import Redis
 
 model =  SentenceTransformer("shibing624/text2vec-base-chinese")
-qdrant = QdrantClient(host="10.54.11.157", port=6333,timeout=30.0)
-client = ZhipuAI(api_key="d5a1b22f8d1846a680c0eaad982904da.pH397fS3z5A1H1gO")
+qdrant = QdrantClient(host="10.52.10.255", port=6333,timeout=30.0)
+client = ZhipuAI(api_key="12f35aceb3544d5db6c2aeb1b272ddc7.pUuHhNLhhEow5o4z")
+r = Redis(host='10.52.10.255', port=6379, decode_responses=True)
 
 router = APIRouter()
 UPLOAD_DIR = "temp"
@@ -54,7 +57,8 @@ async def upload_docx(file: UploadFile = File(...),current_user: User = Depends(
     markdown_text = docx_to_markdown(file_path)
     blocks = split_markdown(markdown_text, max_chars=500)
     collection_name="law_articles"
-
+    dir_time=time.time()
+    r.zadd(collection_name,{file.filename:dir_time})
     # upload_articles(collection_name,qdrant,chunks,file.filename)
     points = []
     for block in blocks:
@@ -94,6 +98,8 @@ async def upload_docx(file: UploadFile = File(...),current_user: User = Depends(
     # chunks = split_markdown(markdown_text, max_chars=500)
     case=parse_case(markdown_text)
     collection_name="law_cases"
+    dir_time=time.time()
+    r.zadd(collection_name,{file.filename:dir_time})
     # upload_case(collection_name,qdrant,case=data)
     if case is None:
         return
@@ -141,6 +147,8 @@ async def upload_docx(file: UploadFile = File(...),current_user: User = Depends(
                 }
             )
         )
+    dir_time=time.time()
+    r.zadd(collection_name,{file.filename:dir_time})
     if points:
         qdrant.upsert(
             collection_name=collection_name,
@@ -148,6 +156,49 @@ async def upload_docx(file: UploadFile = File(...),current_user: User = Depends(
         )
     else:
         print(f"Skipped empty file:{dir}{file.filename}")
+
+from fastapi import APIRouter, Query
+from qdrant_client.models import Filter, FieldCondition, MatchValue
+from fastapi.responses import JSONResponse
+
+@router.delete("/delete_knowledge_by_file/")
+async def delete_knowledge_by_file(
+    filename: str = Query(..., description="要删除的文件名，如 '案例.docx'"),
+    current_user: User = Depends(get_current_active_user)
+):
+    collection_name = "law_knowledge"
+
+    # Step 1: 查找所有 source_file == filename 的向量
+    hits, _ = qdrant.scroll(
+        collection_name=collection_name,
+        scroll_filter=Filter(
+            must=[
+                FieldCondition(
+                    key="source_file",
+                    match=MatchValue(value=filename)
+                )
+            ]
+        ),
+        limit=10000  # 假设最多 1w 条，如果数据更多建议分页 scroll
+    )
+
+    if not hits:
+        return JSONResponse(status_code=404, content={"message": f"未找到文件 {filename} 的任何向量数据。"})
+
+    ids_to_delete = [pt.id for pt in hits]
+
+    # Step 2: 删除这些向量
+    qdrant.delete(
+        collection_name=collection_name,
+        points_selector={"points": ids_to_delete}
+    )
+
+    # Step 3: 删除 Redis 中的记录（如果你使用 r.zadd 存了文件名）
+    r.zrem(collection_name, filename)
+
+    return {"message": f"已删除文件 {filename} 的 {len(ids_to_delete)} 条向量数据。"}
+
+
 
 class FilesPageResponse(BaseModel):
     total_pages: int  # 总y页数
@@ -166,8 +217,8 @@ async def get_files(
     获取对应 collection 下的文件名列表（按时间排序），支持分页
     """
     # 文件名 => 最早的 timestamp
-    file_entries = {}
-    offset = None
+    # file_entries = {}
+    # offset = None
 
     # 每一类 collection 的文件名字段不同
     filename_field_map = {
@@ -182,39 +233,55 @@ async def get_files(
 
     fname_key = filename_field_map[collection_name]
 
-    # 遍历所有 point，提取文件名和 timestamp
-    while True:
-        scroll_result, next_page = qdrant.scroll(
-            collection_name=collection_name,
-            with_payload=True,
-            limit=256,
-            offset=offset
-        )
+    # # 遍历所有 point，提取文件名和 timestamp
+    # while True:
+    #     scroll_result, next_page = qdrant.scroll(
+    #         collection_name=collection_name,
+    #         with_payload=True,
+    #         limit=256,
+    #         offset=offset
+    #     )
 
-        for point in scroll_result:
-            payload = point.payload
-            if fname_key in payload and 'timestamp' in payload:
-                fname = payload[fname_key]
-                ts = payload['timestamp']
-                if fname not in file_entries or ts < file_entries[fname]:
-                    file_entries[fname] = ts
+    #     for point in scroll_result:
+    #         payload = point.payload
+    #         if fname_key in payload and 'timestamp' in payload:
+    #             fname = payload[fname_key]
+    #             ts = payload['timestamp']
+    #             if fname not in file_entries or ts < file_entries[fname]:
+    #                 file_entries[fname] = ts
 
-        if next_page is None:
-            break
-        offset = next_page
+    #     if next_page is None:
+    #         break
+    #     offset = next_page
 
-    # 根据时间降序排序
-    sorted_files = sorted(file_entries.items(), key=lambda x: x[1], reverse=True)
-    sorted_fnames = [f[0] for f in sorted_files]
+    # # 根据时间降序排序
+    # sorted_files = sorted(file_entries.items(), key=lambda x: x[1], reverse=True)
+    # sorted_fnames = [f[0] for f in sorted_files]
 
-    # # 分页
+    # # # 分页
+    # # start = (page - 1) * page_size
+    # # end = start + page_size
+    # # return sorted_fnames[start:end]
+    # total_pages = math.ceil(len(sorted_fnames) / page_size)
     # start = (page - 1) * page_size
     # end = start + page_size
-    # return sorted_fnames[start:end]
-    total_pages = math.ceil(len(sorted_fnames) / page_size)
+    # page_files = sorted_fnames[start:end]
+       # 获取总数
+    total = r.zcard(collection_name)
+    total_pages = math.ceil(total / page_size)
+
+    # 分页获取
     start = (page - 1) * page_size
-    end = start + page_size
-    page_files = sorted_fnames[start:end]
+    end = start + page_size - 1
+
+    sorted_fnames = r.zrevrange(collection_name, start, end)
+
+    return FilesPageResponse(
+        total_pages=total_pages,
+        page=page,
+        page_size=page_size,
+        files=sorted_fnames
+    )
 
     return FilesPageResponse(
         total_pages=total_pages,
@@ -247,6 +314,8 @@ async def upload_docx(file: UploadFile = File(...),current_user: User = Depends(
     )
     )
     collection_name="law_templates"
+    dir_time=time.time()
+    r.zadd(collection_name,{file.filename:dir_time})
     if points:
         qdrant.upsert(
             collection_name=collection_name,
